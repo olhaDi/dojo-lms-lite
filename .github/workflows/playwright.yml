@@ -1,0 +1,82 @@
+name: Playwright Tests
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  # Lets you start a run by hand from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  test:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      # 127.0.0.1 instead of localhost: on the runner Node may resolve
+      # localhost to IPv6 (::1), while the app listens on IPv4 only.
+      BASE_URL: http://127.0.0.1:3000
+      # Demo users created by the app's seed (see the app's .env.example)
+      ADMIN_EMAIL: admin@dojo.test
+      ADMIN_PASSWORD: Admin-demo-2026!
+      STUDENT_EMAIL: student@dojo.test
+      STUDENT_PASSWORD: Student-demo-2026!
+
+    steps:
+      - name: Check out tests
+        uses: actions/checkout@v4
+
+      - name: Check out the app under test
+        uses: actions/checkout@v4
+        with:
+          repository: qa-senpai/dojo.lms.lite
+          path: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # ---- App ----
+      - name: Install and build the app
+        working-directory: app
+        run: |
+          cp .env.example .env
+          sed -i 's#^APP_URL=.*#APP_URL=http://127.0.0.1:3000#' .env
+          npm ci
+          npm run build
+
+      - name: Seed demo users
+        working-directory: app
+        run: npm run db:seed
+
+      - name: Start the app
+        working-directory: app
+        run: |
+          PORT=3000 nohup npm start > ../app.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "App is up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "App did not start:"; cat ../app.log; exit 1
+
+      # ---- Tests ----
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - name: Show app log
+        if: ${{ failure() }}
+        run: cat app.log
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
