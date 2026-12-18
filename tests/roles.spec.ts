@@ -6,11 +6,12 @@ test("Login as student doesn't allow to make admin changes", async ({
 }) => {
   await signInViaApi(request, 'student@dojo.test', 'Student-demo-2026!');
 
-  const errorCode = await createCourse(
+  const response = await createCourse(
     request,
     'Test Course',
     'Test Description',
+    'Test Category',
+    false,
   );
-  console.log('Error code:', errorCode.status());
-  await expect(errorCode.status()).toBe(403);
+  expect(response.status()).toBe(403);
 });

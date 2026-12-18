@@ -44,7 +44,6 @@ test('Session is maintained after refresh', async ({
   await expect(dashboardPage.heading).toBeVisible();
 
   await dashboardPage.reload();
-  console.log(await dashboardPage.heading.textContent());
 
   // Still signed in after the reload
   await expect(dashboardPage.heading).toBeVisible();
