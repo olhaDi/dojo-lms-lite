@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test';
 import { Header } from './components/Header';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { AdminCourseLocators } from './AdminCourseLocators';
 
 /**
@@ -8,10 +9,13 @@ import { AdminCourseLocators } from './AdminCourseLocators';
  */
 export class AdminCoursePage extends AdminCourseLocators {
   readonly header: Header;
+  /** confirm() shown before revoking access or deleting */
+  readonly confirmDialog: ConfirmDialog;
 
   constructor(page: Page) {
     super(page);
     this.header = new Header(page);
+    this.confirmDialog = new ConfirmDialog(page);
   }
 
   /** Course ids differ per database, so pass the id of a course that exists. */
@@ -38,10 +42,15 @@ export class AdminCoursePage extends AdminCourseLocators {
     await this.addStudentButton.click();
   }
 
-  /** Revokes a student's access. Accepts the browser's confirm() dialog. */
-  async removeStudent(email: string) {
-    this.page.once('dialog', (dialog) => dialog.accept());
-    await this.studentItem(email).getByRole('button', { name: 'Відкликати доступ' }).click();
+  /**
+   * Clicks "Відкликати доступ" and answers the confirm() window:
+   * OK by default, Cancel with accept = false. Returns the window's text.
+   */
+  async removeStudent(email: string, accept = true): Promise<string> {
+    return this.confirmDialog.handle(
+      () => this.studentItem(email).getByRole('button', { name: 'Відкликати доступ' }).click(),
+      accept,
+    );
   }
 
   /** Deletes the course. Accepts the confirm() dialog; the app then opens /admin/courses. */

@@ -69,3 +69,171 @@ export function createCourse(
     },
   });
 }
+
+export function deleteCourse(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+) {
+  return apiRequestContext.delete(`/api/courses/${courseId}`, {
+    headers: { origin: ORIGIN },
+  });
+}
+
+/** Admin only. PATCH-like full form: send every field you want to keep. */
+export function createChapter(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  chapter: { title: string; notes?: string; published?: boolean },
+) {
+  return apiRequestContext.post(`/api/courses/${courseId}/chapters`, {
+    data: chapter,
+    headers: { origin: ORIGIN },
+  });
+}
+
+/** Admin only. Uploads one file as multipart, field "file". */
+export function uploadAttachment(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  file: { name: string; mimeType: string; content: string },
+) {
+  return apiRequestContext.post(`/api/courses/${courseId}/attachments`, {
+    multipart: {
+      file: {
+        name: file.name,
+        mimeType: file.mimeType,
+        buffer: Buffer.from(file.content),
+      },
+    },
+    headers: { origin: ORIGIN },
+  });
+}
+
+/** Student enrolls themselves. The course must be published. */
+export function enrollViaApi(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+) {
+  return apiRequestContext.post(`/api/courses/${courseId}/enroll`, {
+    headers: { origin: ORIGIN },
+  });
+}
+
+/** Admin gives a registered user access to the course. */
+export function grantAccess(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  email: string,
+) {
+  return apiRequestContext.post(`/api/courses/${courseId}/students`, {
+    data: { email },
+    headers: { origin: ORIGIN },
+  });
+}
+
+/** Admin revokes access. The student keeps progress and can enroll again. */
+export function revokeAccess(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  email: string,
+) {
+  return apiRequestContext.delete(`/api/courses/${courseId}/students`, {
+    data: { email },
+    headers: { origin: ORIGIN },
+  });
+}
+
+/** Chapter content (notes, exercises). Needs enrollment or admin role. */
+export function getChapter(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  chapterId: string,
+) {
+  return apiRequestContext.get(
+    `/api/courses/${courseId}/chapters/${chapterId}`,
+  );
+}
+
+/** Marks a chapter as read: {done: true}. */
+export function markChapterRead(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  chapterId: string,
+) {
+  return apiRequestContext.post(
+    `/api/courses/${courseId}/chapters/${chapterId}/progress`,
+    {
+      data: { done: true },
+      headers: { origin: ORIGIN },
+    },
+  );
+}
+
+/** Downloads a course file. Needs enrollment or admin role. */
+export function downloadAttachment(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  fileId: string,
+) {
+  return apiRequestContext.get(
+    `/api/courses/${courseId}/attachments/${fileId}`,
+  );
+}
+
+export type QuizExercise = {
+  title: string;
+  prompt: string;
+  options: string[];
+  /** Index of the correct option, from 0 */
+  answer: number;
+};
+
+/** Admin only. Adds a QUIZ exercise to a chapter. */
+export function createQuiz(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  chapterId: string,
+  quiz: QuizExercise,
+) {
+  return apiRequestContext.post(
+    `/api/courses/${courseId}/chapters/${chapterId}/exercises`,
+    {
+      data: { kind: 'QUIZ', ...quiz },
+      headers: { origin: ORIGIN },
+    },
+  );
+}
+
+/** Admin only. Saves the full quiz form; this resets all students' results for it. */
+export function updateQuiz(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  chapterId: string,
+  exerciseId: string,
+  quiz: QuizExercise,
+) {
+  return apiRequestContext.patch(
+    `/api/courses/${courseId}/chapters/${chapterId}/exercises/${exerciseId}`,
+    {
+      data: { kind: 'QUIZ', ...quiz },
+      headers: { origin: ORIGIN },
+    },
+  );
+}
+
+/** Sends a quiz answer: {answer: <option index>}. The server answers {passed}. */
+export function submitQuizAnswer(
+  apiRequestContext: APIRequestContext,
+  courseId: string,
+  chapterId: string,
+  exerciseId: string,
+  answer: unknown,
+) {
+  return apiRequestContext.post(
+    `/api/courses/${courseId}/chapters/${chapterId}/exercises/${exerciseId}/attempt`,
+    {
+      data: { answer },
+      headers: { origin: ORIGIN },
+    },
+  );
+}

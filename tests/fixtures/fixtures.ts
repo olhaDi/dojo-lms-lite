@@ -4,6 +4,8 @@ import { SignInPage } from '../../pages/SignInPage';
 import { DashboardPage } from '../../pages/DashboardPage';
 import { AdminCoursePage } from '../../pages/AdminCoursePage';
 import { AdminCoursesPage } from '../../pages/AdminCoursesPage';
+import { CoursePage } from '../../pages/CoursePage';
+import { LearnPage } from '../../pages/LearnPage';
 
 type MyFixture = {
   coursesPage: CoursesPage;
@@ -11,6 +13,8 @@ type MyFixture = {
   dashboardPage: DashboardPage;
   adminCoursePage: AdminCoursePage;
   adminCoursesPage: AdminCoursesPage;
+  coursePage: CoursePage;
+  learnPage: LearnPage;
 };
 
 const test = base.extend<MyFixture>({
@@ -33,6 +37,14 @@ const test = base.extend<MyFixture>({
   adminCoursesPage: async ({ page }, use) => {
     const adminCoursesPage = new AdminCoursesPage(page);
     await use(adminCoursesPage);
+  },
+  coursePage: async ({ page }, use) => {
+    const coursePage = new CoursePage(page);
+    await use(coursePage);
+  },
+  learnPage: async ({ page }, use) => {
+    const learnPage = new LearnPage(page);
+    await use(learnPage);
   },
 });
 
