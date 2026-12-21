@@ -19,4 +19,21 @@ export class CoursePage extends CourseLocators {
   async enroll() {
     await this.enrollButton.click();
   }
+
+  /**
+   * Enrolls and captures what the browser got from the server for
+   * POST /api/courses/:id/enroll, so the test can check the network exchange.
+   */
+  async enrollAndCaptureResponse(): Promise<{ method: string; status: number; body: unknown }> {
+    const responsePromise = this.page.waitForResponse((response) =>
+      /\/api\/courses\/[^/]+\/enroll$/.test(response.url()),
+    );
+    await this.enroll();
+    const response = await responsePromise;
+    return {
+      method: response.request().method(),
+      status: response.status(),
+      body: await response.json(),
+    };
+  }
 }

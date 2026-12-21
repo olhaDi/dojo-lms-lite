@@ -237,3 +237,8 @@ export function submitQuizAnswer(
     },
   );
 }
+
+/** Admin list of courses. 401 without a session, 403 for a student. */
+export function getAdminCourses(apiRequestContext: APIRequestContext) {
+  return apiRequestContext.get('/api/admin/courses');
+}

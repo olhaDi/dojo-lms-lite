@@ -23,13 +23,19 @@ const users = [
   },
 ];
 
-for (const user of users) {
-  setup(`sign in as ${user.role} and save the session`, async ({ request }) => {
-    const response = await signInViaApi(request, user.email, user.password);
-    expect(response.status()).toBe(200);
-    expect((await response.json()).user.email).toBe(user.email);
+setup.describe('Auth setup', () => {
+  for (const user of users) {
+    setup(`save the ${user.role} session`, async ({ request }) => {
+      await setup.step(`sign in as ${user.role} through the API`, async () => {
+        const response = await signInViaApi(request, user.email, user.password);
+        expect(response.status()).toBe(200);
+        expect((await response.json()).user.email).toBe(user.email);
+      });
 
-    const state = await request.storageState({ path: user.file });
-    expect(state.cookies.map((c) => c.name)).toContain('dojo_session');
-  });
-}
+      await setup.step(`save the session cookie to ${user.file}`, async () => {
+        const state = await request.storageState({ path: user.file });
+        expect(state.cookies.map((cookie) => cookie.name)).toContain('dojo_session');
+      });
+    });
+  }
+});

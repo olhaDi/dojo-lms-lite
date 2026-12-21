@@ -2,50 +2,60 @@ import { test, expect } from '@fixtures/fixtures';
 import { createUser } from '@helpers/api-helper';
 import { getRandomEmail, getRandomString } from '@helpers/utils';
 
-test('Signup with valid credentials', async ({
-  coursesPage,
-  signInPage,
-  dashboardPage,
-  request,
-}) => {
-  const email = getRandomEmail();
-  const name = getRandomString(6);
-  const password = getRandomString(8);
+/** Registration and keeping the session after a page reload. */
 
-  const response = await createUser(request, email, name, password);
+/** A user registered through the API in beforeEach */
+const user = { email: '', name: '', password: '' };
+
+test.beforeEach(async ({ guestApi }) => {
+  user.email = getRandomEmail();
+  user.name = getRandomString(6);
+  user.password = getRandomString(8);
+  const response = await createUser(guestApi, user.email, user.name, user.password);
   expect(response.status()).toBe(201);
-
-  await coursesPage.goto();
-  await coursesPage.header.goToSignIn();
-  await signInPage.signIn(email, password);
-
-  await expect(dashboardPage.heading).toBeVisible();
-  await expect(dashboardPage.header.userName).toHaveText(name);
 });
 
-test('Session is maintained after refresh', async ({
-  coursesPage,
-  signInPage,
-  dashboardPage,
-  request,
-}) => {
-  const email = getRandomEmail();
-  const name = getRandomString(6);
-  const password = getRandomString(8);
+test.describe('Sign-up', () => {
+  test('user registered through the API can sign in through the form', async ({
+    coursesPage,
+    signInPage,
+    dashboardPage,
+  }) => {
+    await test.step('open the sign-in form from the header', async () => {
+      await coursesPage.goto();
+      await coursesPage.header.goToSignIn();
+    });
 
-  const response = await createUser(request, email, name, password);
-  expect(response.status()).toBe(201);
+    await test.step('sign in with the new account', async () => {
+      await signInPage.signIn(user.email, user.password);
+    });
 
-  await coursesPage.goto();
-  await coursesPage.header.goToSignIn();
-  await signInPage.signIn(email, password);
-  // Wait until sign-in has finished and the dashboard is open, otherwise
-  // reload() interrupts the sign-in request and we stay on /sign-in
-  await expect(dashboardPage.heading).toBeVisible();
+    await test.step('the dashboard greets the new user', async () => {
+      await expect(dashboardPage.heading).toBeVisible();
+      await expect(dashboardPage.header.userName).toHaveText(user.name);
+    });
+  });
 
-  await dashboardPage.reload();
+  test('signed-in user stays signed in after a page reload', async ({
+    coursesPage,
+    signInPage,
+    dashboardPage,
+  }) => {
+    await test.step('sign in through the form', async () => {
+      await coursesPage.goto();
+      await coursesPage.header.goToSignIn();
+      await signInPage.signIn(user.email, user.password);
+      // Wait until the dashboard is open, otherwise reload() interrupts the sign-in request
+      await expect(dashboardPage.heading).toBeVisible();
+    });
 
-  // Still signed in after the reload
-  await expect(dashboardPage.heading).toBeVisible();
-  await expect(dashboardPage.header.userName).toHaveText(name);
+    await test.step('reload the page', async () => {
+      await dashboardPage.reload();
+    });
+
+    await test.step('still signed in', async () => {
+      await expect(dashboardPage.heading).toBeVisible();
+      await expect(dashboardPage.header.userName).toHaveText(user.name);
+    });
+  });
 });

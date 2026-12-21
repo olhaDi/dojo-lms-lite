@@ -4,56 +4,54 @@ import { ADMIN_STATE, STUDENT_STATE } from '@helpers/session';
 /**
  * Console errors: the main pages open without console.error and without
  * uncaught JavaScript exceptions. The consoleErrors fixture collects them.
- * Data-driven: one test per role and page.
+ * Data-driven: one test per role and page, generated from the table below.
  */
 
-const roles = [
-  {
-    role: 'guest',
-    storageState: undefined,
-    pages: ['/courses', '/sign-in', '/sign-up'],
-  },
-  {
-    role: 'student',
-    storageState: STUDENT_STATE,
-    pages: ['/courses', '/dashboard'],
-  },
-  {
-    role: 'admin',
-    storageState: ADMIN_STATE,
-    pages: ['/courses', '/dashboard', '/admin/courses'],
-  },
+const NO_COOKIES = { cookies: [], origins: [] };
+
+const pagesByRole = [
+  { role: 'guest', storageState: NO_COOKIES, paths: ['/courses', '/sign-in', '/sign-up'] },
+  { role: 'student', storageState: STUDENT_STATE, paths: ['/courses', '/dashboard'] },
+  { role: 'admin', storageState: ADMIN_STATE, paths: ['/courses', '/dashboard', '/admin/courses'] },
 ];
 
-for (const { role, storageState, pages } of roles) {
-  test.describe(`No console errors for ${role}`, () => {
-    // A guest starts with no cookies at all
-    test.use({ storageState: storageState ?? { cookies: [], origins: [] } });
+test.describe('Console errors', () => {
+  for (const { role, storageState, paths } of pagesByRole) {
+    test.describe(`as ${role}`, () => {
+      test.use({ storageState });
 
-    for (const path of pages) {
-      test(`on ${path}`, async ({ page, consoleErrors }) => {
-        const response = await page.goto(path);
-        expect(response?.status()).toBe(200);
-        // Wait until all scripts have loaded and run
-        await page.waitForLoadState('load');
-        await expect(page.locator('main')).toBeVisible();
+      for (const path of paths) {
+        test(`${role} opens ${path} without console errors`, async ({ coursesPage, consoleErrors }) => {
+          await test.step(`open ${path}`, async () => {
+            expect(await coursesPage.openPath(path)).toBe(200);
+          });
 
-        expect(consoleErrors).toEqual([]);
-      });
-    }
+          await test.step('no console.error and no uncaught exceptions', async () => {
+            expect(consoleErrors).toEqual([]);
+          });
+        });
+      }
+    });
+  }
+
+  test('consoleErrors fixture catches console.error and uncaught exceptions', async ({
+    coursesPage,
+    consoleErrors,
+  }) => {
+    // Checks the check itself: if the fixture missed errors, the tests above would prove nothing
+    await test.step('open a page', async () => {
+      await coursesPage.openPath('/courses');
+    });
+
+    await test.step('the page logs an error and throws an uncaught exception', async () => {
+      await coursesPage.logConsoleError('test error');
+      await coursesPage.throwUncaughtError('uncaught test error');
+    });
+
+    await test.step('the fixture has collected both', async () => {
+      await expect.poll(() => consoleErrors.length).toBe(2);
+      expect(consoleErrors[0]).toContain('test error');
+      expect(consoleErrors[1]).toBe('pageerror: uncaught test error');
+    });
   });
-}
-
-test('the fixture catches errors in the page', async ({ page, consoleErrors }) => {
-  // Checks the check itself: a page that does log an error must fail the assertion above
-  await page.goto('/courses');
-  // eslint-disable-next-line no-console -- the error is logged on purpose
-  await page.evaluate(() => console.error('test error'));
-  await page.evaluate(() => setTimeout(() => {
-    throw new Error('uncaught test error');
-  }));
-
-  await expect.poll(() => consoleErrors.length).toBe(2);
-  expect(consoleErrors[0]).toContain('test error');
-  expect(consoleErrors[1]).toBe('pageerror: uncaught test error');
 });

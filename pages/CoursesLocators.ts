@@ -23,4 +23,9 @@ export class CoursesLocators extends BasePage {
     this.courseCards = main.locator('article.card');
     this.emptyMessage = main.getByText('Курсів не знайдено. Спробуйте інший запит.');
   }
+
+  /** Card of one course in the catalog, found by its title. */
+  courseCard(title: string): Locator {
+    return this.courseCards.filter({ hasText: title });
+  }
 }

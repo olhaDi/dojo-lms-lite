@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { type APIRequestContext } from '@playwright/test';
 import { test, expect } from '@fixtures/fixtures';
 import {
   createChapter,
@@ -13,7 +11,6 @@ import {
   revokeAccess,
   uploadAttachment,
 } from '@helpers/api-helper';
-import { registerStudent, useSession, type Student } from '@helpers/session';
 import { getRandomEmail, getRandomString } from '@helpers/utils';
 
 /**
@@ -21,11 +18,10 @@ import { getRandomEmail, getRandomString } from '@helpers/utils';
  * self-enrollment, admin adds a student by email, admin revokes access,
  * lesson content and course files are closed without access.
  *
- * The admin session comes from auth.setup.ts (fixture adminApi); the browser
- * reuses it through its cookie (useSession), so these tests never sign in.
+ * The admin session comes from auth.setup.ts (fixture adminApi), a new student
+ * comes from the `student` fixture, and browserSession puts their session
+ * into the browser, so these tests never fill in the sign-in form.
  */
-
-let admin: APIRequestContext;
 
 /** Course created for each test: one published chapter with private notes, one file. */
 type TestCourse = {
@@ -40,28 +36,22 @@ type TestCourse = {
 };
 
 let course: TestCourse;
-const students: Student[] = [];
 
-test.beforeAll(({ adminApi }) => {
-  // Admin session saved once by auth.setup.ts: no sign-in here
-  admin = adminApi;
-});
-
-test.beforeEach(async () => {
+test.beforeEach(async ({ adminApi }) => {
   const title = `Доступ ${getRandomString(8)}`;
-  const courseResponse = await createCourse(admin, title, 'Курс для перевірки доступу', 'access', true);
+  const courseResponse = await createCourse(adminApi, title, 'Курс для перевірки доступу', 'access', true);
   expect(courseResponse.status()).toBe(201);
   const id = (await courseResponse.json()).id;
 
   const chapterTitle = `Розділ ${getRandomString(6)}`;
   const notes = `Закритий конспект ${getRandomString(12)}`;
-  const chapterResponse = await createChapter(admin, id, { title: chapterTitle, notes, published: true });
+  const chapterResponse = await createChapter(adminApi, id, { title: chapterTitle, notes, published: true });
   expect(chapterResponse.status()).toBe(201);
   const chapterId = (await chapterResponse.json()).id;
 
   const fileName = `notes-${getRandomString(6)}.txt`;
   const fileContent = `Матеріал курсу ${getRandomString(12)}`;
-  const fileResponse = await uploadAttachment(admin, id, {
+  const fileResponse = await uploadAttachment(adminApi, id, {
     name: fileName,
     mimeType: 'text/plain',
     content: fileContent,
@@ -72,277 +62,350 @@ test.beforeEach(async () => {
   course = { id, title, chapterId, chapterTitle, notes, fileId, fileName, fileContent };
 });
 
-test.afterEach(async () => {
+test.afterEach(async ({ adminApi }) => {
   // Deleting the course also deletes its chapters, files and enrollments
-  await deleteCourse(admin, course.id);
-  for (const student of students.splice(0)) await student.api.dispose();
+  await deleteCourse(adminApi, course.id);
 });
 
-test.describe('Guest', () => {
-  test('sees the course program, but not the lessons or files', async ({ coursePage, learnPage, page }) => {
-    await coursePage.goto(course.id);
-    await expect(coursePage.heading).toHaveText(course.title);
-    await expect(coursePage.chapterItem(course.chapterTitle)).toBeVisible();
-    await expect(coursePage.chapterLinks).toHaveCount(0);
-    await expect(coursePage.signInToLearnLink).toBeVisible();
-    await expect(coursePage.enrollButton).toBeHidden();
-    // The public page lists chapter titles only, never the lesson text
-    await expect(page.locator('main')).not.toContainText(course.notes);
+test.describe('Access: guest', () => {
+  test('guest sees the course program, but not the lessons or files', async ({
+    coursePage,
+    learnPage,
+    signInPage,
+    guestApi,
+  }) => {
+    await test.step('the course page lists chapter titles only', async () => {
+      await coursePage.goto(course.id);
+      await expect(coursePage.heading).toHaveText(course.title);
+      await expect(coursePage.chapterItem(course.chapterTitle)).toBeVisible();
+      await expect(coursePage.chapterLinks).toHaveCount(0);
+      await expect(coursePage.main).not.toContainText(course.notes);
+    });
 
-    // No session → 401 from the API
-    expect((await getChapter(page.request, course.id, course.chapterId)).status()).toBe(401);
-    expect((await downloadAttachment(page.request, course.id, course.fileId)).status()).toBe(401);
+    await test.step('the side panel offers to sign in, not to enroll', async () => {
+      await expect(coursePage.signInToLearnLink).toBeVisible();
+      await expect(coursePage.enrollButton).toBeHidden();
+    });
 
-    // The player sends a guest to sign in
-    await learnPage.goto(course.id, course.chapterId);
-    await expect(page).toHaveURL(/\/sign-in$/);
+    await test.step('API: no session → 401 for the chapter and the file', async () => {
+      expect((await getChapter(guestApi, course.id, course.chapterId)).status()).toBe(401);
+      expect((await downloadAttachment(guestApi, course.id, course.fileId)).status()).toBe(401);
+    });
+
+    await test.step('the player sends a guest to the sign-in form', async () => {
+      await learnPage.goto(course.id, course.chapterId);
+      await expect(signInPage.heading).toBeVisible();
+    });
   });
 });
 
-test.describe('Student without access', () => {
-  test('cannot open the lesson or download files', async ({ playwright, coursePage, learnPage, page }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    await useSession(page, student.api);
+test.describe('Access: student without enrollment', () => {
+  test('student without enrollment cannot open the lesson or download files', async ({
+    student,
+    browserSession,
+    coursePage,
+    coursesPage,
+    learnPage,
+  }) => {
+    await test.step('sign the browser in as a new student', async () => {
+      await browserSession.useSessionOf(student.api);
+    });
 
-    await coursePage.goto(course.id);
-    await expect(coursePage.enrollButton).toBeVisible();
-    await expect(coursePage.chapterLinks).toHaveCount(0);
-    await expect(page.locator('main')).not.toContainText(course.notes);
+    await test.step('the course page offers to enroll, chapters are not links', async () => {
+      await coursePage.goto(course.id);
+      await expect(coursePage.enrollButton).toBeVisible();
+      await expect(coursePage.chapterLinks).toHaveCount(0);
+      await expect(coursePage.main).not.toContainText(course.notes);
+    });
 
-    // Signed in, but not enrolled → 403
-    const chapter = await getChapter(student.api, course.id, course.chapterId);
-    expect(chapter.status()).toBe(403);
-    expect(await chapter.text()).not.toContain(course.notes);
-    expect((await downloadAttachment(student.api, course.id, course.fileId)).status()).toBe(403);
+    await test.step('API: signed in but not enrolled → 403', async () => {
+      const chapter = await getChapter(student.api, course.id, course.chapterId);
+      expect(chapter.status()).toBe(403);
+      expect(await chapter.text()).not.toContain(course.notes);
+      expect((await downloadAttachment(student.api, course.id, course.fileId)).status()).toBe(403);
+    });
 
-    // The player sends them back to the catalog
-    await learnPage.goto(course.id, course.chapterId);
-    await expect(page).toHaveURL(/\/courses$/);
+    await test.step('the player sends the student back to the catalog', async () => {
+      await learnPage.goto(course.id, course.chapterId);
+      await expect(coursesPage.heading).toBeVisible();
+    });
   });
 
-  test('cannot enroll in a draft course', async ({ playwright }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    const draft = await createCourse(admin, `Чернетка ${getRandomString(8)}`, 'draft', 'access', false);
-    const draftId = (await draft.json()).id;
+  test('student cannot enroll in a draft course', async ({ student, adminApi }) => {
+    const draftId = await test.step('admin creates a draft course', async () => {
+      const draft = await createCourse(adminApi, `Чернетка ${getRandomString(8)}`, 'draft', 'access', false);
+      return (await draft.json()).id as string;
+    });
 
-    try {
+    await test.step('enrolling in the draft → 404', async () => {
       expect((await enrollViaApi(student.api, draftId)).status()).toBe(404);
-    } finally {
-      await deleteCourse(admin, draftId);
-    }
+    });
+
+    await test.step('clean up the draft', async () => {
+      await deleteCourse(adminApi, draftId);
+    });
   });
 });
 
-test.describe('Self-enrollment', () => {
+test.describe('Access: self-enrollment', () => {
   test('student enrolls on the course page and opens the lesson', async ({
-    playwright,
+    student,
+    browserSession,
     coursePage,
     learnPage,
     dashboardPage,
-    page,
   }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    await useSession(page, student.api);
+    await test.step('open the course page as a new student', async () => {
+      await browserSession.useSessionOf(student.api);
+      await coursePage.goto(course.id);
+    });
 
-    await coursePage.goto(course.id);
+    await test.step('click "Записатися на курс": the browser sends POST /enroll, the server answers ok', async () => {
+      const exchange = await coursePage.enrollAndCaptureResponse();
+      expect(exchange.method).toBe('POST');
+      expect(exchange.status).toBe(200);
+      expect(exchange.body).toEqual({ ok: true });
+    });
 
-    // Network check: the button sends POST /api/courses/:id/enroll, and the server answers ok
-    const enrollResponse = page.waitForResponse(
-      (response) =>
-        response.url().endsWith(`/api/courses/${course.id}/enroll`) &&
-        response.request().method() === 'POST',
-    );
-    await coursePage.enroll();
-    const response = await enrollResponse;
-    expect(response.status()).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    await test.step('the page offers to start, chapter titles become links', async () => {
+      await expect(coursePage.startLearningLink).toBeVisible();
+      await expect(coursePage.enrollButton).toBeHidden();
+      await expect(coursePage.chapterLinks).toHaveCount(1);
+    });
 
-    // After enrolling, the page offers to start and chapter titles become links
-    await expect(coursePage.startLearningLink).toBeVisible();
-    await expect(coursePage.enrollButton).toBeHidden();
-    await expect(coursePage.chapterLinks).toHaveCount(1);
+    await test.step('"Перейти до навчання" opens the lesson with its notes', async () => {
+      await coursePage.startLearningLink.click();
+      await expect(learnPage.heading).toHaveText(course.chapterTitle);
+      await expect(learnPage.lesson).toContainText(course.notes);
+    });
 
-    await coursePage.startLearningLink.click();
-    await expect(page).toHaveURL(`/learn/${course.id}/${course.chapterId}`);
-    await expect(learnPage.heading).toHaveText(course.chapterTitle);
-    await expect(learnPage.lesson).toContainText(course.notes);
-
-    await dashboardPage.goto();
-    await expect(dashboardPage.courseCard(course.title)).toBeVisible();
+    await test.step('the course is on the dashboard', async () => {
+      await dashboardPage.goto();
+      await expect(dashboardPage.courseCard(course.title)).toBeVisible();
+    });
   });
 
-  test('enrolling twice is harmless', async ({ playwright }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
+  test('enrolling in the same course twice is harmless', async ({ student }) => {
+    await test.step('enroll twice through the API', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+    });
 
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
-    expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
+    await test.step('the lesson is open', async () => {
+      expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
+    });
   });
 });
 
-test.describe('Admin adds a student manually', () => {
-  test('by email in "Учасники", and the student gets access', async ({
-    playwright,
+test.describe('Access: admin adds a student manually', () => {
+  test('admin adds a student by email and the student gets access', async ({
+    student,
+    browserSession,
+    adminApi,
     adminCoursePage,
     coursePage,
     learnPage,
-    page,
   }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
+    await test.step('admin opens the course: no students yet', async () => {
+      await browserSession.useSessionOf(adminApi);
+      await adminCoursePage.goto(course.id);
+      await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+    });
 
-    // Admin adds the student on the course's admin page
-    await useSession(page, admin);
-    await adminCoursePage.goto(course.id);
-    await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
-    await adminCoursePage.students.add(student.email);
-    await expect(adminCoursePage.students.item(student.email)).toBeVisible();
-    await expect(adminCoursePage.students.item(student.email)).toContainText(student.name);
-    await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
+    await test.step('admin adds the student by email', async () => {
+      await adminCoursePage.students.add(student.email);
+      await expect(adminCoursePage.students.item(student.email)).toBeVisible();
+      await expect(adminCoursePage.students.item(student.email)).toContainText(student.name);
+      await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
+    });
 
-    // The student is enrolled without clicking "Записатися на курс"
-    await useSession(page, student.api);
-    await coursePage.goto(course.id);
-    await expect(coursePage.startLearningLink).toBeVisible();
-    await learnPage.goto(course.id, course.chapterId);
-    await expect(learnPage.lesson).toContainText(course.notes);
+    await test.step('the student is enrolled without clicking "Записатися на курс"', async () => {
+      await browserSession.useSessionOf(student.api);
+      await coursePage.goto(course.id);
+      await expect(coursePage.startLearningLink).toBeVisible();
+    });
+
+    await test.step('the student can read the lesson', async () => {
+      await learnPage.goto(course.id, course.chapterId);
+      await expect(learnPage.lesson).toContainText(course.notes);
+    });
   });
 
-  test('an unknown email shows an error and adds nobody', async ({ adminCoursePage, page }) => {
-    const unknownEmail = getRandomEmail();
+  test('admin adding an unknown email sees an error and nobody is added', async ({
+    browserSession,
+    adminApi,
+    adminCoursePage,
+  }) => {
+    await test.step('admin adds an email nobody registered with', async () => {
+      await browserSession.useSessionOf(adminApi);
+      await adminCoursePage.goto(course.id);
+      await adminCoursePage.students.add(getRandomEmail());
+    });
 
-    await useSession(page, admin);
-    await adminCoursePage.goto(course.id);
-    await adminCoursePage.students.add(unknownEmail);
-
-    await expect(adminCoursePage.students.errorMessage).toHaveText(
-      'Користувача з таким email не знайдено',
-    );
-    await expect(adminCoursePage.students.items).toHaveCount(0);
-    await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+    await test.step('an error is shown and the list stays empty', async () => {
+      await expect(adminCoursePage.students.errorMessage).toHaveText('Користувача з таким email не знайдено');
+      await expect(adminCoursePage.students.items).toHaveCount(0);
+      await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+    });
   });
 
-  test('a student cannot add anyone to a course', async ({ playwright }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
+  test('student cannot add anyone to a course through the API', async ({ student }) => {
+    await test.step('a student tries to add themselves → 403', async () => {
+      expect((await grantAccess(student.api, course.id, student.email)).status()).toBe(403);
+    });
 
-    expect((await grantAccess(student.api, course.id, student.email)).status()).toBe(403);
-    expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
+    await test.step('the student still has no access', async () => {
+      expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
+    });
   });
 });
 
-test.describe('Admin revokes access', () => {
-  test('from "Учасники": lessons and files close for the student', async ({
-    playwright,
+test.describe('Access: admin revokes access', () => {
+  test('admin revokes access and lessons and files close for the student', async ({
+    student,
+    browserSession,
+    adminApi,
     adminCoursePage,
     coursePage,
+    coursesPage,
     learnPage,
-    page,
   }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
-    expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
+    await test.step('the student is enrolled and can read the lesson', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+      expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
+    });
 
-    // Admin revokes access on the course's admin page (confirm() is accepted)
-    await useSession(page, admin);
-    await adminCoursePage.goto(course.id);
-    await expect(adminCoursePage.students.item(student.email)).toBeVisible();
-    const confirmText = await adminCoursePage.students.remove(student.email);
-    // The app stores emails in lower case
-    expect(confirmText).toBe(`Відкликати доступ для ${student.email.toLowerCase()}?`);
-    await expect(adminCoursePage.students.item(student.email)).toBeHidden();
-    await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+    await test.step('admin clicks "Відкликати доступ" and confirms', async () => {
+      await browserSession.useSessionOf(adminApi);
+      await adminCoursePage.goto(course.id);
+      await expect(adminCoursePage.students.item(student.email)).toBeVisible();
+      const confirmText = await adminCoursePage.students.remove(student.email);
+      // The app stores emails in lower case
+      expect(confirmText).toBe(`Відкликати доступ для ${student.email.toLowerCase()}?`);
+    });
 
-    // Content and files are closed again
-    expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
-    expect((await downloadAttachment(student.api, course.id, course.fileId)).status()).toBe(403);
+    await test.step('the student is gone from "Учасники"', async () => {
+      await expect(adminCoursePage.students.item(student.email)).toBeHidden();
+      await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+    });
 
-    await useSession(page, student.api);
-    await learnPage.goto(course.id, course.chapterId);
-    await expect(page).toHaveURL(/\/courses$/);
-    await coursePage.goto(course.id);
-    await expect(coursePage.enrollButton).toBeVisible();
-    await expect(coursePage.chapterLinks).toHaveCount(0);
+    await test.step('API: the lesson and the file are closed again (403)', async () => {
+      expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
+      expect((await downloadAttachment(student.api, course.id, course.fileId)).status()).toBe(403);
+    });
+
+    await test.step('UI: the player sends the student to the catalog, the course offers to enroll', async () => {
+      await browserSession.useSessionOf(student.api);
+      await learnPage.goto(course.id, course.chapterId);
+      await expect(coursesPage.heading).toBeVisible();
+      await coursePage.goto(course.id);
+      await expect(coursePage.enrollButton).toBeVisible();
+      await expect(coursePage.chapterLinks).toHaveCount(0);
+    });
   });
 
-  test('Cancel in the confirm window keeps the student', async ({ playwright, adminCoursePage, page }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+  test('admin cancels the confirm window and the student keeps access', async ({
+    student,
+    browserSession,
+    adminApi,
+    adminCoursePage,
+  }) => {
+    await test.step('the student is enrolled', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+    });
 
-    await useSession(page, admin);
-    await adminCoursePage.goto(course.id);
-    await adminCoursePage.students.remove(student.email, false);
+    await test.step('admin clicks "Відкликати доступ" and cancels', async () => {
+      await browserSession.useSessionOf(adminApi);
+      await adminCoursePage.goto(course.id);
+      await adminCoursePage.students.remove(student.email, false);
+    });
 
-    await expect(adminCoursePage.students.item(student.email)).toBeVisible();
-    await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
-    expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
+    await test.step('the student is still enrolled', async () => {
+      await expect(adminCoursePage.students.item(student.email)).toBeVisible();
+      await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
+      expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
+    });
   });
 
-  test('is not a ban: the student can enroll again and keeps progress', async ({ playwright }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
-    expect((await markChapterRead(student.api, course.id, course.chapterId)).status()).toBe(200);
+  test('revoking is not a ban: the student enrolls again and keeps progress', async ({
+    student,
+    adminApi,
+  }) => {
+    await test.step('the student enrolls and reads the chapter', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+      expect((await markChapterRead(student.api, course.id, course.chapterId)).status()).toBe(200);
+    });
 
-    expect((await revokeAccess(admin, course.id, student.email)).status()).toBe(200);
-    expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
+    await test.step('admin revokes access → the lesson is closed', async () => {
+      expect((await revokeAccess(adminApi, course.id, student.email)).status()).toBe(200);
+      expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
+    });
 
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
-    const chapter = await getChapter(student.api, course.id, course.chapterId);
-    expect(chapter.status()).toBe(200);
-    // Progress made before the revoke is still there
-    expect((await chapter.json()).read).toBe(true);
+    await test.step('the student enrolls again and the old progress is still there', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+      const chapter = await getChapter(student.api, course.id, course.chapterId);
+      expect(chapter.status()).toBe(200);
+      expect((await chapter.json()).read).toBe(true);
+    });
   });
 });
 
-test.describe('Course files', () => {
-  test('enrolled student downloads a file from the lesson page', async ({ playwright, learnPage, page }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
-    await useSession(page, student.api);
+test.describe('Access: course files', () => {
+  test('enrolled student downloads a course file from the lesson page', async ({
+    student,
+    browserSession,
+    learnPage,
+  }) => {
+    await test.step('the enrolled student opens the lesson', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+      await browserSession.useSessionOf(student.api);
+      await learnPage.goto(course.id, course.chapterId);
+    });
 
-    await learnPage.goto(course.id, course.chapterId);
-    await expect(learnPage.filesHeading).toBeVisible();
-    await expect(learnPage.fileLink(course.fileName)).toBeVisible();
+    await test.step('"Файли курсу" lists the file', async () => {
+      await expect(learnPage.filesHeading).toBeVisible();
+      await expect(learnPage.fileLink(course.fileName)).toBeVisible();
+    });
 
-    const download = await learnPage.downloadFile(course.fileName);
-    expect(download.suggestedFilename()).toBe(course.fileName);
-    expect(await readFile(await download.path(), 'utf-8')).toBe(course.fileContent);
+    await test.step('the downloaded file has the original name and content', async () => {
+      const file = await learnPage.downloadFile(course.fileName);
+      expect(file.fileName).toBe(course.fileName);
+      expect(file.content).toBe(course.fileContent);
+    });
   });
 
-  test('download is a forced attachment with the original content', async ({ playwright }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+  test('file download is a forced attachment with the original content', async ({ student }) => {
+    await test.step('the student enrolls', async () => {
+      expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+    });
 
-    const response = await downloadAttachment(student.api, course.id, course.fileId);
-    expect(response.status()).toBe(200);
-    expect(response.headers()['content-type']).toBe('application/octet-stream');
-    expect(response.headers()['content-disposition']).toContain('attachment;');
-    expect(response.headers()['content-disposition']).toContain(course.fileName);
-    expect(await response.text()).toBe(course.fileContent);
+    await test.step('the response is an octet-stream attachment with the file', async () => {
+      const response = await downloadAttachment(student.api, course.id, course.fileId);
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toBe('application/octet-stream');
+      expect(response.headers()['content-disposition']).toContain('attachment;');
+      expect(response.headers()['content-disposition']).toContain(course.fileName);
+      expect(await response.text()).toBe(course.fileContent);
+    });
   });
 
-  test('a file of another course is not found', async ({ playwright }) => {
-    const student = await registerStudent(playwright);
-    students.push(student);
-    expect((await enrollViaApi(student.api, course.id)).status()).toBe(200);
+  test('file of another course is not found through a course the student is enrolled in', async ({
+    student,
+    adminApi,
+  }) => {
+    const otherId = await test.step('admin creates another course, the student enrolls there', async () => {
+      const other = await createCourse(adminApi, `Інший ${getRandomString(8)}`, 'other', 'access', true);
+      const id = (await other.json()).id as string;
+      expect((await enrollViaApi(student.api, id)).status()).toBe(200);
+      return id;
+    });
 
-    const other = await createCourse(admin, `Інший ${getRandomString(8)}`, 'other', 'access', true);
-    const otherId = (await other.json()).id;
-    try {
-      // Enrolled in `other`, asking for this course's file through it → 404
-      expect((await enrollViaApi(student.api, otherId)).status()).toBe(200);
+    await test.step('asking for this course\'s file through the other course → 404', async () => {
       expect((await downloadAttachment(student.api, otherId, course.fileId)).status()).toBe(404);
-    } finally {
-      await deleteCourse(admin, otherId);
-    }
+    });
+
+    await test.step('clean up the other course', async () => {
+      await deleteCourse(adminApi, otherId);
+    });
   });
 });

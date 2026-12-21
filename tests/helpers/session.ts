@@ -1,9 +1,4 @@
-import {
-  expect,
-  type APIRequestContext,
-  type Page,
-  type PlaywrightWorkerArgs,
-} from '@playwright/test';
+import { type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
 import { createUser } from './api-helper';
 import { getRandomEmail, getRandomString } from './utils';
 
@@ -18,7 +13,7 @@ export type Student = { email: string; name: string; api: APIRequestContext };
 /**
  * Registers a new student in its own API context.
  * Sign-up signs them in, so `api` already has their session.
- * Call student.api.dispose() when the test is done.
+ * Used by the `student` fixture, which also disposes the context.
  */
 export async function registerStudent(
   playwright: PlaywrightWorkerArgs['playwright'],
@@ -30,16 +25,8 @@ export async function registerStudent(
     api,
   };
   const response = await createUser(api, student.email, student.name, 'Student-pass-2026!');
-  expect(response.status()).toBe(201);
+  if (response.status() !== 201) {
+    throw new Error(`Sign-up failed: ${response.status()} ${await response.text()}`);
+  }
   return student;
-}
-
-/**
- * Signs the browser in with the session of an API context, without a new sign-in
- * (each sign-in counts towards the app's limit of 20 per 15 minutes per email).
- */
-export async function useSession(page: Page, api: APIRequestContext) {
-  const { cookies } = await api.storageState();
-  await page.context().clearCookies();
-  await page.context().addCookies(cookies);
 }
