@@ -1,5 +1,5 @@
 import { type APIRequestContext } from '@playwright/test';
-import { test, expect } from './fixtures/fixtures';
+import { test, expect } from '@fixtures/fixtures';
 import {
   createChapter,
   createCourse,
@@ -7,13 +7,12 @@ import {
   deleteCourse,
   enrollViaApi,
   getChapter,
-  signInViaApiAsAdmin,
   submitQuizAnswer,
   updateQuiz,
   type QuizExercise,
-} from './helpers/api-helper';
-import { BASE_URL, registerStudent, useSession, type Student } from './helpers/session';
-import { getRandomString } from './helpers/utils';
+} from '@helpers/api-helper';
+import { registerStudent, useSession, type Student } from '@helpers/session';
+import { getRandomString } from '@helpers/utils';
 
 /**
  * Quiz (test plan item 7): wrong and correct answer, another try,
@@ -49,10 +48,9 @@ async function playerQuiz() {
   return body.exercises.find((e: { id: string }) => e.id === quizId);
 }
 
-test.beforeAll(async ({ playwright }) => {
-  // One admin sign-in for the whole file: the app limits sign-ins per email
-  admin = await playwright.request.newContext({ baseURL: BASE_URL });
-  expect((await signInViaApiAsAdmin(admin)).status()).toBe(200);
+test.beforeAll(({ adminApi }) => {
+  // Admin session saved once by auth.setup.ts: no sign-in here
+  admin = adminApi;
 });
 
 test.beforeEach(async ({ playwright }) => {
@@ -79,10 +77,6 @@ test.beforeEach(async ({ playwright }) => {
 test.afterEach(async () => {
   await deleteCourse(admin, courseId);
   await student.api.dispose();
-});
-
-test.afterAll(async () => {
-  await admin.dispose();
 });
 
 test.describe('Quiz in the player', () => {

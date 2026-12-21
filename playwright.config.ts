@@ -40,9 +40,16 @@ export default defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
+    /* Signs in through the API once and saves the sessions to playwright/.auth/ */
+    {
+      name: 'setup',
+      testMatch: /.*\.setup\.ts/,
+    },
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      /* Runs only after "setup" has saved the sessions */
+      dependencies: ['setup'],
     },
     /* Test against mobile viewports. */
     // {

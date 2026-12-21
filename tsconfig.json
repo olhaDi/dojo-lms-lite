@@ -6,7 +6,13 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    /* Short imports instead of ../../pages/...; Playwright reads these paths too */
+    "paths": {
+      "@pages/*": ["./pages/*"],
+      "@fixtures/*": ["./tests/fixtures/*"],
+      "@helpers/*": ["./tests/helpers/*"]
+    }
   },
   "include": ["**/*.ts"]
 }

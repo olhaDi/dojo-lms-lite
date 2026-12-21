@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { signInViaApi, createCourse } from './helpers/api-helper';
+import { signInViaApi, createCourse } from '@helpers/api-helper';
 
 test("Login as student doesn't allow to make admin changes", async ({
   request,

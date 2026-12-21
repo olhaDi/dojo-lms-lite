@@ -35,13 +35,8 @@ export class AdminCourseLocators extends BasePage {
   readonly homeworkPanel: Locator;
   readonly noHomeworkMessage: Locator;
 
-  // Учасники
+  // Учасники: actions and locators are in StudentsPanel (see AdminCoursePage.students)
   readonly studentsPanel: Locator;
-  /** Heading "Учасники (N)", N is the number of students */
-  readonly studentsHeading: Locator;
-  readonly studentEmailInput: Locator;
-  readonly addStudentButton: Locator;
-  readonly studentItems: Locator;
 
   /** Visible only when the course is published */
   readonly viewCourseLink: Locator;
@@ -80,10 +75,6 @@ export class AdminCourseLocators extends BasePage {
     this.noHomeworkMessage = this.homeworkPanel.getByText('Робіт на перевірку поки немає.');
 
     this.studentsPanel = panel(/^Учасники/);
-    this.studentsHeading = this.studentsPanel.getByRole('heading', { level: 2 });
-    this.studentEmailInput = this.studentsPanel.getByLabel('Email студента');
-    this.addStudentButton = this.studentsPanel.getByRole('button', { name: 'Додати учасника' });
-    this.studentItems = this.studentsPanel.locator('ul.list > li');
 
     this.viewCourseLink = main.getByRole('link', { name: 'Переглянути курс' });
 
@@ -91,8 +82,4 @@ export class AdminCourseLocators extends BasePage {
     this.deleteCourseButton = this.deletePanel.getByRole('button', { name: 'Видалити курс' });
   }
 
-  /** One student in the "Учасники" list, found by email. */
-  studentItem(email: string): Locator {
-    return this.studentItems.filter({ hasText: email });
-  }
 }

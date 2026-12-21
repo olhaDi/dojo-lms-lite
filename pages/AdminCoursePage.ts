@@ -1,20 +1,27 @@
 import { type Page } from '@playwright/test';
 import { Header } from './components/Header';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { StudentsPanel } from './components/StudentsPanel';
 import { AdminCourseLocators } from './AdminCourseLocators';
 
 /**
  * One course in the admin area: /admin/courses/[courseId]
  * Admin only: other users are redirected away.
+ *
+ * Composition: the page is built from parts. Header and StudentsPanel are
+ * separate classes, so a test reads adminCoursePage.students.add(email).
  */
 export class AdminCoursePage extends AdminCourseLocators {
   readonly header: Header;
-  /** confirm() shown before revoking access or deleting */
+  /** Panel "Учасники" */
+  readonly students: StudentsPanel;
+  /** confirm() shown before deleting the course */
   readonly confirmDialog: ConfirmDialog;
 
   constructor(page: Page) {
     super(page);
     this.header = new Header(page);
+    this.students = new StudentsPanel(this.studentsPanel, page);
     this.confirmDialog = new ConfirmDialog(page);
   }
 
@@ -37,25 +44,8 @@ export class AdminCoursePage extends AdminCourseLocators {
     await this.saveCourseButton.click();
   }
 
-  async addStudent(email: string) {
-    await this.studentEmailInput.fill(email);
-    await this.addStudentButton.click();
-  }
-
-  /**
-   * Clicks "Відкликати доступ" and answers the confirm() window:
-   * OK by default, Cancel with accept = false. Returns the window's text.
-   */
-  async removeStudent(email: string, accept = true): Promise<string> {
-    return this.confirmDialog.handle(
-      () => this.studentItem(email).getByRole('button', { name: 'Відкликати доступ' }).click(),
-      accept,
-    );
-  }
-
-  /** Deletes the course. Accepts the confirm() dialog; the app then opens /admin/courses. */
-  async deleteCourse() {
-    this.page.once('dialog', (dialog) => dialog.accept());
-    await this.deleteCourseButton.click();
+  /** Deletes the course: answers the confirm() window and returns its text. The app then opens /admin/courses. */
+  async deleteCourse(accept = true): Promise<string> {
+    return this.confirmDialog.handle(() => this.deleteCourseButton.click(), accept);
   }
 }

@@ -1,6 +1,6 @@
-import { test, expect } from './fixtures/fixtures';
-import { createUser } from './helpers/api-helper';
-import { getRandomEmail, getRandomString } from './helpers/utils';
+import { test, expect } from '@fixtures/fixtures';
+import { createUser } from '@helpers/api-helper';
+import { getRandomEmail, getRandomString } from '@helpers/utils';
 
 test('Signup with valid credentials', async ({
   coursesPage,

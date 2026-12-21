@@ -9,6 +9,10 @@ import { getRandomEmail, getRandomString } from './utils';
 
 export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
+/** Saved sessions, written by tests/auth.setup.ts (git-ignored) */
+export const ADMIN_STATE = 'playwright/.auth/admin.json';
+export const STUDENT_STATE = 'playwright/.auth/student.json';
+
 export type Student = { email: string; name: string; api: APIRequestContext };
 
 /**

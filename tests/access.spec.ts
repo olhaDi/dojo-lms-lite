@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { type APIRequestContext } from '@playwright/test';
-import { test, expect } from './fixtures/fixtures';
+import { test, expect } from '@fixtures/fixtures';
 import {
   createChapter,
   createCourse,
@@ -11,20 +11,18 @@ import {
   grantAccess,
   markChapterRead,
   revokeAccess,
-  signInViaApiAsAdmin,
   uploadAttachment,
-} from './helpers/api-helper';
-import { BASE_URL, registerStudent, useSession, type Student } from './helpers/session';
-import { getRandomEmail, getRandomString } from './helpers/utils';
+} from '@helpers/api-helper';
+import { registerStudent, useSession, type Student } from '@helpers/session';
+import { getRandomEmail, getRandomString } from '@helpers/utils';
 
 /**
  * Access to a course (test plan item 6):
  * self-enrollment, admin adds a student by email, admin revokes access,
  * lesson content and course files are closed without access.
  *
- * Every admin sign-in counts towards the app's limit of 20 per 15 minutes,
- * so the admin signs in once for the whole file (beforeAll), and the browser
- * reuses that session through its cookie.
+ * The admin session comes from auth.setup.ts (fixture adminApi); the browser
+ * reuses it through its cookie (useSession), so these tests never sign in.
  */
 
 let admin: APIRequestContext;
@@ -44,10 +42,9 @@ type TestCourse = {
 let course: TestCourse;
 const students: Student[] = [];
 
-test.beforeAll(async ({ playwright }) => {
-  admin = await playwright.request.newContext({ baseURL: BASE_URL });
-  const response = await signInViaApiAsAdmin(admin);
-  expect(response.status()).toBe(200);
+test.beforeAll(({ adminApi }) => {
+  // Admin session saved once by auth.setup.ts: no sign-in here
+  admin = adminApi;
 });
 
 test.beforeEach(async () => {
@@ -79,10 +76,6 @@ test.afterEach(async () => {
   // Deleting the course also deletes its chapters, files and enrollments
   await deleteCourse(admin, course.id);
   for (const student of students.splice(0)) await student.api.dispose();
-});
-
-test.afterAll(async () => {
-  await admin.dispose();
 });
 
 test.describe('Guest', () => {
@@ -205,11 +198,11 @@ test.describe('Admin adds a student manually', () => {
     // Admin adds the student on the course's admin page
     await useSession(page, admin);
     await adminCoursePage.goto(course.id);
-    await expect(adminCoursePage.studentsHeading).toHaveText('Учасники (0)');
-    await adminCoursePage.addStudent(student.email);
-    await expect(adminCoursePage.studentItem(student.email)).toBeVisible();
-    await expect(adminCoursePage.studentItem(student.email)).toContainText(student.name);
-    await expect(adminCoursePage.studentsHeading).toHaveText('Учасники (1)');
+    await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+    await adminCoursePage.students.add(student.email);
+    await expect(adminCoursePage.students.item(student.email)).toBeVisible();
+    await expect(adminCoursePage.students.item(student.email)).toContainText(student.name);
+    await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
 
     // The student is enrolled without clicking "Записатися на курс"
     await useSession(page, student.api);
@@ -224,13 +217,13 @@ test.describe('Admin adds a student manually', () => {
 
     await useSession(page, admin);
     await adminCoursePage.goto(course.id);
-    await adminCoursePage.addStudent(unknownEmail);
+    await adminCoursePage.students.add(unknownEmail);
 
-    await expect(adminCoursePage.studentsPanel.getByRole('alert')).toHaveText(
+    await expect(adminCoursePage.students.errorMessage).toHaveText(
       'Користувача з таким email не знайдено',
     );
-    await expect(adminCoursePage.studentItems).toHaveCount(0);
-    await expect(adminCoursePage.studentsHeading).toHaveText('Учасники (0)');
+    await expect(adminCoursePage.students.items).toHaveCount(0);
+    await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
   });
 
   test('a student cannot add anyone to a course', async ({ playwright }) => {
@@ -258,12 +251,12 @@ test.describe('Admin revokes access', () => {
     // Admin revokes access on the course's admin page (confirm() is accepted)
     await useSession(page, admin);
     await adminCoursePage.goto(course.id);
-    await expect(adminCoursePage.studentItem(student.email)).toBeVisible();
-    const confirmText = await adminCoursePage.removeStudent(student.email);
+    await expect(adminCoursePage.students.item(student.email)).toBeVisible();
+    const confirmText = await adminCoursePage.students.remove(student.email);
     // The app stores emails in lower case
     expect(confirmText).toBe(`Відкликати доступ для ${student.email.toLowerCase()}?`);
-    await expect(adminCoursePage.studentItem(student.email)).toBeHidden();
-    await expect(adminCoursePage.studentsHeading).toHaveText('Учасники (0)');
+    await expect(adminCoursePage.students.item(student.email)).toBeHidden();
+    await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
 
     // Content and files are closed again
     expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(403);
@@ -284,10 +277,10 @@ test.describe('Admin revokes access', () => {
 
     await useSession(page, admin);
     await adminCoursePage.goto(course.id);
-    await adminCoursePage.removeStudent(student.email, false);
+    await adminCoursePage.students.remove(student.email, false);
 
-    await expect(adminCoursePage.studentItem(student.email)).toBeVisible();
-    await expect(adminCoursePage.studentsHeading).toHaveText('Учасники (1)');
+    await expect(adminCoursePage.students.item(student.email)).toBeVisible();
+    await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
     expect((await getChapter(student.api, course.id, course.chapterId)).status()).toBe(200);
   });
 

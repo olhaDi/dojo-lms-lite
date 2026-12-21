@@ -1,11 +1,11 @@
 import { expect } from '@playwright/test';
-import { test } from './fixtures/fixtures';
+import { test } from '@fixtures/fixtures';
 import {
   signInViaApi,
   signInViaApiAsAdmin,
   createCourse,
-} from './helpers/api-helper';
-import { getRandomString } from './helpers/utils';
+} from '@helpers/api-helper';
+import { getRandomString } from '@helpers/utils';
 
 const course = {
   category: getRandomString(6),

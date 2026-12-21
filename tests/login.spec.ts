@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
-import { test } from './fixtures/fixtures';
-import { signInViaApiAsAdmin } from './helpers/api-helper';
-import { getRandomEmail, getRandomString } from './helpers/utils';
+import { test } from '@fixtures/fixtures';
+import { signInViaApiAsAdmin } from '@helpers/api-helper';
+import { getRandomEmail, getRandomString } from '@helpers/utils';
 
 const users = [
   {
