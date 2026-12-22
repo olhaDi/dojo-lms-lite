@@ -43,12 +43,21 @@ export default defineConfig({
     /* Signs in through the API once and saves the sessions to playwright/.auth/ */
     {
       name: 'setup',
+      testDir: './tests/setup',
       testMatch: /.*\.setup\.ts/,
     },
+    /* Browser tests: pages, forms, navigation (tests/ui) */
     {
-      name: 'chromium',
+      name: 'ui',
+      testDir: './tests/ui',
       use: { ...devices['Desktop Chrome'] },
       /* Runs only after "setup" has saved the sessions */
+      dependencies: ['setup'],
+    },
+    /* HTTP API tests without a browser (tests/api) */
+    {
+      name: 'api',
+      testDir: './tests/api',
       dependencies: ['setup'],
     },
     /* Test against mobile viewports. */

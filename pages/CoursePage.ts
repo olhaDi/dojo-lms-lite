@@ -20,6 +20,11 @@ export class CoursePage extends CourseLocators {
     await this.enrollButton.click();
   }
 
+  /** Clicks "Перейти до навчання": opens the first chapter in the player. */
+  async startLearning() {
+    await this.startLearningLink.click();
+  }
+
   /**
    * Enrolls and captures what the browser got from the server for
    * POST /api/courses/:id/enroll, so the test can check the network exchange.

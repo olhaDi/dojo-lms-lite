@@ -11,7 +11,8 @@
     "paths": {
       "@pages/*": ["./pages/*"],
       "@fixtures/*": ["./tests/fixtures/*"],
-      "@helpers/*": ["./tests/helpers/*"]
+      "@helpers/*": ["./tests/helpers/*"],
+      "@data/*": ["./tests/data/*"]
     }
   },
   "include": ["**/*.ts"]

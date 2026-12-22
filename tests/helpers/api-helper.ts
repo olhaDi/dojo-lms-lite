@@ -1,4 +1,5 @@
-import { APIRequestContext } from '@playwright/test';
+import { APIRequestContext, type APIResponse } from '@playwright/test';
+import { USERS } from '@data/users';
 
 /** The app checks the Origin header on POST requests. */
 const ORIGIN = process.env.BASE_URL ?? 'http://localhost:3000';
@@ -43,11 +44,7 @@ export function signInViaApi(
 }
 
 export function signInViaApiAsAdmin(apiRequestContext: APIRequestContext) {
-  return signInViaApi(
-    apiRequestContext,
-    process.env.ADMIN_EMAIL?.toString() ?? 'admin@dojo.test',
-    process.env.ADMIN_PASSWORD?.toString() ?? 'Admin-demo-2026!',
-  );
+  return signInViaApi(apiRequestContext, USERS.admin.email, USERS.admin.password);
 }
 
 export function createCourse(
@@ -241,4 +238,18 @@ export function submitQuizAnswer(
 /** Admin list of courses. 401 without a session, 403 for a student. */
 export function getAdminCourses(apiRequestContext: APIRequestContext) {
   return apiRequestContext.get('/api/admin/courses');
+}
+
+/**
+ * For test setup (fixtures): throws when the API did not answer with the expected
+ * status, so a broken setup fails fast with the server's answer in the message.
+ * Fixtures use this instead of expect(): assertions belong to the tests.
+ */
+export async function requireStatus(response: APIResponse, expected: number) {
+  if (response.status() !== expected) {
+    throw new Error(
+      `${response.url()} answered ${response.status()}, expected ${expected}: ${await response.text()}`,
+    );
+  }
+  return response;
 }

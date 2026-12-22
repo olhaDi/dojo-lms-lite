@@ -1,6 +1,7 @@
 import { test as setup, expect } from '@playwright/test';
 import { signInViaApi } from '@helpers/api-helper';
 import { ADMIN_STATE, STUDENT_STATE } from '@helpers/session';
+import { USERS } from '@data/users';
 
 /**
  * Runs once before all tests (project "setup" in playwright.config.ts).
@@ -9,18 +10,8 @@ import { ADMIN_STATE, STUDENT_STATE } from '@helpers/session';
  * the app allows only 20 sign-ins per 15 minutes per email.
  */
 const users = [
-  {
-    role: 'admin',
-    email: process.env.ADMIN_EMAIL ?? 'admin@dojo.test',
-    password: process.env.ADMIN_PASSWORD ?? 'Admin-demo-2026!',
-    file: ADMIN_STATE,
-  },
-  {
-    role: 'student',
-    email: process.env.STUDENT_EMAIL ?? 'student@dojo.test',
-    password: process.env.STUDENT_PASSWORD ?? 'Student-demo-2026!',
-    file: STUDENT_STATE,
-  },
+  { ...USERS.admin, file: ADMIN_STATE },
+  { ...USERS.student, file: STUDENT_STATE },
 ];
 
 setup.describe('Auth setup', () => {
