@@ -1,5 +1,4 @@
-import { test as setup, expect } from '@playwright/test';
-import { signInViaApi } from '@helpers/api-helper';
+import { test as setup, expect } from '@fixtures/fixtures';
 import { ADMIN_STATE, STUDENT_STATE } from '@helpers/session';
 import { USERS } from '@data/users';
 
@@ -16,15 +15,15 @@ const users = [
 
 setup.describe('Auth setup', () => {
   for (const user of users) {
-    setup(`save the ${user.role} session`, async ({ request }) => {
+    setup(`save the ${user.role} session`, async ({ guestApi }) => {
       await setup.step(`sign in as ${user.role} through the API`, async () => {
-        const response = await signInViaApi(request, user.email, user.password);
+        const response = await guestApi.auth.signIn(user);
         expect(response.status()).toBe(200);
         expect((await response.json()).user.email).toBe(user.email);
       });
 
       await setup.step(`save the session cookie to ${user.file}`, async () => {
-        const state = await request.storageState({ path: user.file });
+        const state = await guestApi.request.storageState({ path: user.file });
         expect(state.cookies.map((cookie) => cookie.name)).toContain('dojo_session');
       });
     });

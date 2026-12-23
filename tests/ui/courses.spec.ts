@@ -1,6 +1,5 @@
 import { test as base, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { createCourse, deleteCourse } from '@helpers/api-helper';
 import { getRandomString } from '@helpers/utils';
 
 /** Courses: a course created by the admin is shown in the admin area and in the catalog. */
@@ -24,11 +23,11 @@ const test = base.extend<{ publishedCourse: PublishedCourse }>({
       category: getRandomString(6),
       published: true,
     };
-    const response = await createCourse(adminApi, data.title, data.description, data.category, data.published);
+    const response = await adminApi.courses.create(data);
     const { id } = (await response.json()) as { id: string };
     await use({ ...data, status: response.status(), id });
     if (id) {
-      await deleteCourse(adminApi, id);
+      await adminApi.courses.remove(id);
     }
   },
 });

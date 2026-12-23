@@ -1,5 +1,4 @@
 import { test, expect } from '@fixtures/course-fixtures';
-import { enrollViaApi, getChapter, downloadAttachment } from '@helpers/api-helper';
 import { getRandomEmail } from '@helpers/utils';
 
 /**
@@ -30,8 +29,8 @@ test.describe('Access: guest', () => {
       });
 
       await test.step('3. API: no session → 401 for the chapter and the file', async () => {
-        expect((await getChapter(guestApi, accessCourse.id, accessCourse.chapterId)).status()).toBe(401);
-        expect((await downloadAttachment(guestApi, accessCourse.id, accessCourse.fileId)).status()).toBe(401);
+        expect((await guestApi.chapters.getOne(accessCourse.id, accessCourse.chapterId)).status()).toBe(401);
+        expect((await guestApi.attachments.download(accessCourse.id, accessCourse.fileId)).status()).toBe(401);
       });
 
       await test.step('4. the player sends a guest to the sign-in form', async () => {
@@ -59,10 +58,10 @@ test.describe('Access: student without enrollment', () => {
       });
 
       await test.step('3. API: signed in but not enrolled → 403', async () => {
-        const chapter = await getChapter(student.api, accessCourse.id, accessCourse.chapterId);
+        const chapter = await student.api.chapters.getOne(accessCourse.id, accessCourse.chapterId);
         expect(chapter.status()).toBe(403);
         expect(await chapter.text()).not.toContain(accessCourse.notes);
-        expect((await downloadAttachment(student.api, accessCourse.id, accessCourse.fileId)).status()).toBe(403);
+        expect((await student.api.attachments.download(accessCourse.id, accessCourse.fileId)).status()).toBe(403);
       });
 
       await test.step('4. the player sends the student back to the catalog', async () => {
@@ -175,8 +174,8 @@ test.describe('Access: admin revokes access', () => {
       learnPage,
     }) => {
       await test.step('1. the student is enrolled and can read the lesson', async () => {
-        expect((await enrollViaApi(student.api, accessCourse.id)).status()).toBe(200);
-        expect((await getChapter(student.api, accessCourse.id, accessCourse.chapterId)).status()).toBe(200);
+        expect((await student.api.courses.enroll(accessCourse.id)).status()).toBe(200);
+        expect((await student.api.chapters.getOne(accessCourse.id, accessCourse.chapterId)).status()).toBe(200);
       });
 
       await test.step('2. admin clicks "Відкликати доступ" and confirms', async () => {
@@ -194,8 +193,8 @@ test.describe('Access: admin revokes access', () => {
       });
 
       await test.step('4. API: the lesson and the file are closed again (403)', async () => {
-        expect((await getChapter(student.api, accessCourse.id, accessCourse.chapterId)).status()).toBe(403);
-        expect((await downloadAttachment(student.api, accessCourse.id, accessCourse.fileId)).status()).toBe(403);
+        expect((await student.api.chapters.getOne(accessCourse.id, accessCourse.chapterId)).status()).toBe(403);
+        expect((await student.api.attachments.download(accessCourse.id, accessCourse.fileId)).status()).toBe(403);
       });
 
       await test.step('5. UI: the player sends the student to the catalog, the course offers to enroll', async () => {
@@ -214,7 +213,7 @@ test.describe('Access: admin revokes access', () => {
     { tag: ['@access', '@regression', '@admin'] },
     async ({ accessCourse, student, browserSession, adminApi, adminCoursePage }) => {
       await test.step('1. the student is enrolled', async () => {
-        expect((await enrollViaApi(student.api, accessCourse.id)).status()).toBe(200);
+        expect((await student.api.courses.enroll(accessCourse.id)).status()).toBe(200);
       });
 
       await test.step('2. admin clicks "Відкликати доступ" and cancels', async () => {
@@ -226,7 +225,7 @@ test.describe('Access: admin revokes access', () => {
       await test.step('3. the student is still enrolled', async () => {
         await expect(adminCoursePage.students.item(student.email)).toBeVisible();
         await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
-        expect((await getChapter(student.api, accessCourse.id, accessCourse.chapterId)).status()).toBe(200);
+        expect((await student.api.chapters.getOne(accessCourse.id, accessCourse.chapterId)).status()).toBe(200);
       });
     },
   );
@@ -238,7 +237,7 @@ test.describe('Access: course files', () => {
     { tag: ['@files', '@smoke', '@student'] },
     async ({ accessCourse, student, browserSession, learnPage }) => {
       await test.step('1. the enrolled student opens the lesson', async () => {
-        expect((await enrollViaApi(student.api, accessCourse.id)).status()).toBe(200);
+        expect((await student.api.courses.enroll(accessCourse.id)).status()).toBe(200);
         await browserSession.useSessionOf(student.api);
         await learnPage.goto(accessCourse.id, accessCourse.chapterId);
       });

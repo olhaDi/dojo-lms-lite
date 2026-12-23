@@ -1,13 +1,5 @@
 import { test as base, expect } from './fixtures';
-import {
-  createChapter,
-  createCourse,
-  createQuiz,
-  deleteCourse,
-  enrollViaApi,
-  requireStatus,
-  uploadAttachment,
-} from '@helpers/api-helper';
+import { requireStatus } from '@helpers/require-status';
 import { type QuizCourse } from '@helpers/quiz-helper';
 import { getRandomString } from '@helpers/utils';
 import { quiz } from '@data/quiz';
@@ -35,13 +27,18 @@ const test = base.extend<{
 }>({
   accessCourse: async ({ adminApi }, use) => {
     const title = `Доступ ${getRandomString(8)}`;
-    const courseResponse = await createCourse(adminApi, title, 'Курс для перевірки доступу', 'access', true);
+    const courseResponse = await adminApi.courses.create({
+      title,
+      description: 'Курс для перевірки доступу',
+      category: 'access',
+      published: true,
+    });
     await requireStatus(courseResponse, 201);
     const id = (await courseResponse.json()).id;
 
     const chapterTitle = `Розділ ${getRandomString(6)}`;
     const notes = `Закритий конспект ${getRandomString(12)}`;
-    const chapterResponse = await createChapter(adminApi, id, {
+    const chapterResponse = await adminApi.chapters.create(id, {
       title: chapterTitle,
       notes,
       published: true,
@@ -51,7 +48,7 @@ const test = base.extend<{
 
     const fileName = `notes-${getRandomString(6)}.txt`;
     const fileContent = `Матеріал курсу ${getRandomString(12)}`;
-    const fileResponse = await uploadAttachment(adminApi, id, {
+    const fileResponse = await adminApi.attachments.upload(id, {
       name: fileName,
       mimeType: 'text/plain',
       content: fileContent,
@@ -62,15 +59,20 @@ const test = base.extend<{
     await use({ id, title, chapterId, chapterTitle, notes, fileId, fileName, fileContent });
 
     // Deleting the course also deletes its chapters, files and enrollments
-    await deleteCourse(adminApi, id);
+    await adminApi.courses.remove(id);
   },
 
   quizCourse: async ({ adminApi, student }, use) => {
-    const course = await createCourse(adminApi, `Quiz ${getRandomString(8)}`, 'Курс з вправою', 'quiz', true);
+    const course = await adminApi.courses.create({
+      title: `Quiz ${getRandomString(8)}`,
+      description: 'Курс з вправою',
+      category: 'quiz',
+      published: true,
+    });
     await requireStatus(course, 201);
     const courseId: string = (await course.json()).id;
 
-    const chapter = await createChapter(adminApi, courseId, {
+    const chapter = await adminApi.chapters.create(courseId, {
       title: 'Змінні',
       notes: 'Конспект про змінні',
       published: true,
@@ -78,16 +80,16 @@ const test = base.extend<{
     await requireStatus(chapter, 201);
     const chapterId: string = (await chapter.json()).id;
 
-    const exercise = await createQuiz(adminApi, courseId, chapterId, quiz);
+    const exercise = await adminApi.exercises.createQuiz(courseId, chapterId, quiz);
     await requireStatus(exercise, 201);
     const quizId: string = (await exercise.json()).id;
 
     // `student` is the same new student the test gets
-    await requireStatus(await enrollViaApi(student.api, courseId), 200);
+    await requireStatus(await student.api.courses.enroll(courseId), 200);
 
     await use({ courseId, chapterId, quizId });
 
-    await deleteCourse(adminApi, courseId);
+    await adminApi.courses.remove(courseId);
   },
 });
 

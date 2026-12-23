@@ -1,6 +1,5 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { getAdminCourses } from '@helpers/api-helper';
 import { STUDENT_STATE, ADMIN_STATE } from '@helpers/session';
 
 /**
@@ -120,7 +119,7 @@ test.describe('Session: dojo_session cookie', () => {
       });
 
       await test.step('3. the API answers 401', async () => {
-        expect((await getAdminCourses(browserSession.request)).status()).toBe(401);
+        expect((await browserSession.api.courses.adminList()).status()).toBe(401);
       });
     },
   );
@@ -152,7 +151,7 @@ test.describe('Session: dojo_session cookie', () => {
       });
 
       await test.step('5. the API client with the same token is signed out too', async () => {
-        expect((await getAdminCourses(student.api)).status()).toBe(401);
+        expect((await student.api.courses.adminList()).status()).toBe(401);
       });
     },
   );

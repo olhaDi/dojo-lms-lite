@@ -1,4 +1,4 @@
-import { type QuizExercise } from '@helpers/api-helper';
+import { type QuizExercise } from '@controllers/ExercisesController';
 
 /** The quiz every quiz test works with: created by the quizCourse fixture */
 export const quiz: QuizExercise = {

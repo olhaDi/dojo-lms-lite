@@ -1,12 +1,15 @@
-import { test as base, expect, type APIRequestContext } from '@playwright/test';
-import { CoursesPage } from '@pages/CoursesPage';
-import { SignInPage } from '@pages/SignInPage';
-import { DashboardPage } from '@pages/DashboardPage';
-import { AdminCoursePage } from '@pages/AdminCoursePage';
-import { AdminCoursesPage } from '@pages/AdminCoursesPage';
-import { CoursePage } from '@pages/CoursePage';
-import { LearnPage } from '@pages/LearnPage';
-import { ADMIN_STATE, BASE_URL, STUDENT_STATE, registerStudent, type Student } from '@helpers/session';
+import { test as base, expect } from '@playwright/test';
+import { type ApiClient } from '@controllers/ApiClient';
+import {
+  AdminCoursePage,
+  AdminCoursesPage,
+  CoursePage,
+  CoursesPage,
+  DashboardPage,
+  LearnPage,
+  SignInPage,
+} from '@pages';
+import { ADMIN_STATE, STUDENT_STATE, newApiClient, registerStudent, type Student } from '@helpers/session';
 import { BrowserSession } from '@helpers/browser-session';
 
 type MyFixture = {
@@ -29,24 +32,21 @@ type MyFixture = {
   /** A second new student, for tests that need two users */
   otherStudent: Student;
   /** API client without a session */
-  guestApi: APIRequestContext;
+  guestApi: ApiClient;
 };
 
 /** Created once per worker and shared by all its tests */
 type MyWorkerFixture = {
   /** API client signed in as admin, from the session saved by auth.setup.ts */
-  adminApi: APIRequestContext;
+  adminApi: ApiClient;
   /** API client signed in as the demo student, from the saved session */
-  studentApi: APIRequestContext;
+  studentApi: ApiClient;
 };
 
 const test = base.extend<MyFixture, MyWorkerFixture>({
   adminApi: [
     async ({ playwright }, use) => {
-      const adminApi = await playwright.request.newContext({
-        baseURL: BASE_URL,
-        storageState: ADMIN_STATE,
-      });
+      const adminApi = await newApiClient(playwright, ADMIN_STATE);
       await use(adminApi);
       await adminApi.dispose();
     },
@@ -54,10 +54,7 @@ const test = base.extend<MyFixture, MyWorkerFixture>({
   ],
   studentApi: [
     async ({ playwright }, use) => {
-      const studentApi = await playwright.request.newContext({
-        baseURL: BASE_URL,
-        storageState: STUDENT_STATE,
-      });
+      const studentApi = await newApiClient(playwright, STUDENT_STATE);
       await use(studentApi);
       await studentApi.dispose();
     },
@@ -75,7 +72,7 @@ const test = base.extend<MyFixture, MyWorkerFixture>({
     await student.api.dispose();
   },
   guestApi: async ({ playwright }, use) => {
-    const guestApi = await playwright.request.newContext({ baseURL: BASE_URL });
+    const guestApi = await newApiClient(playwright);
     await use(guestApi);
     await guestApi.dispose();
   },

@@ -1,5 +1,5 @@
 import { test as base, expect } from '@fixtures/fixtures';
-import { createUser, requireStatus } from '@helpers/api-helper';
+import { requireStatus } from '@helpers/require-status';
 import { getRandomEmail, getRandomString } from '@helpers/utils';
 
 /** Registration and keeping the session after a page reload. */
@@ -14,7 +14,7 @@ const test = base.extend<{ newUser: NewUser }>({
       name: getRandomString(6),
       password: getRandomString(8),
     };
-    const response = await createUser(guestApi, user.email, user.name, user.password);
+    const response = await guestApi.auth.signUp(user);
     await requireStatus(response, 201);
     await use(user);
   },

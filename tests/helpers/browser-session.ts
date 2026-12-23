@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { type APIRequestContext, type Cookie, type Page } from '@playwright/test';
-import { signInViaApi } from './api-helper';
+import { type Cookie, type Page } from '@playwright/test';
+import { ApiClient } from '@controllers/ApiClient';
 import { BASE_URL } from './session';
 
 const SESSION_COOKIE = 'dojo_session';
@@ -12,27 +12,25 @@ const SESSION_COOKIE = 'dojo_session';
  */
 export class BrowserSession {
   private readonly page: Page;
+  /** API client that shares cookies with the browser */
+  readonly api: ApiClient;
 
   constructor(page: Page) {
     this.page = page;
-  }
-
-  /** API client that shares cookies with the browser */
-  get request(): APIRequestContext {
-    return this.page.request;
+    this.api = new ApiClient(page.request);
   }
 
   /** Signs in through the API; the cookie goes straight into the browser. */
   signInViaApi(email: string, password: string) {
-    return signInViaApi(this.page.request, email, password);
+    return this.api.auth.signIn({ email, password });
   }
 
   /**
    * Signs the browser in with the session of an API client (no new sign-in:
    * the app allows only 20 sign-ins per 15 minutes per email).
    */
-  async useSessionOf(api: APIRequestContext) {
-    const { cookies } = await api.storageState();
+  async useSessionOf(api: ApiClient) {
+    const { cookies } = await api.request.storageState();
     await this.replaceCookies(cookies);
   }
 

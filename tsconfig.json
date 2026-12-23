@@ -9,7 +9,9 @@
     "types": ["node"],
     /* Short imports instead of ../../pages/...; Playwright reads these paths too */
     "paths": {
+      "@pages": ["./pages/index.ts"],
       "@pages/*": ["./pages/*"],
+      "@controllers/*": ["./controllers/*"],
       "@fixtures/*": ["./tests/fixtures/*"],
       "@helpers/*": ["./tests/helpers/*"],
       "@data/*": ["./tests/data/*"]
