@@ -1,5 +1,5 @@
 import { test, expect } from '@fixtures/fixtures';
-import { ADMIN_STATE, STUDENT_STATE } from '@helpers/session';
+import { ADMIN_STATE, STUDENT_STATE } from '@utils';
 
 /**
  * Console errors: the main pages open without console.error and without

@@ -1,8 +1,12 @@
 import { test as base, expect } from './fixtures';
+import {
+  requireStatus,
+  generateChapter,
+  generateCourse,
+  generateFile,
+  type QuizCourse,
+} from '@utils';
 import { type CourseData } from '@controllers/CoursesController';
-import { requireStatus } from '@helpers/require-status';
-import { type QuizCourse } from '@helpers/quiz-helper';
-import { getRandomString } from '@helpers/utils';
 import { quiz } from '@data/quiz';
 
 /** A published course with random data, as the admin entered it */
@@ -36,12 +40,7 @@ const test = base.extend<{
   quizCourse: QuizCourse;
 }>({
   publishedCourse: async ({ adminApi }, use) => {
-    const data: CourseData = {
-      title: getRandomString(8),
-      description: getRandomString(10),
-      category: getRandomString(6),
-      published: true,
-    };
+    const data = generateCourse();
     const response = await requireStatus(await adminApi.courses.create(data), 201);
     const { id } = (await response.json()) as { id: string };
 
@@ -52,12 +51,7 @@ const test = base.extend<{
 
   draftCourseId: async ({ adminApi }, use) => {
     const response = await requireStatus(
-      await adminApi.courses.create({
-        title: `Чернетка ${getRandomString(8)}`,
-        description: 'Неопублікований курс',
-        category: 'access',
-        published: false,
-      }),
+      await adminApi.courses.create(generateCourse({ published: false })),
       201,
     );
     const { id } = (await response.json()) as { id: string };
@@ -67,12 +61,7 @@ const test = base.extend<{
 
   otherCourseId: async ({ adminApi }, use) => {
     const response = await requireStatus(
-      await adminApi.courses.create({
-        title: `Інший ${getRandomString(8)}`,
-        description: 'Другий курс',
-        category: 'access',
-        published: true,
-      }),
+      await adminApi.courses.create(generateCourse()),
       201,
     );
     const { id } = (await response.json()) as { id: string };
@@ -81,58 +70,38 @@ const test = base.extend<{
   },
 
   accessCourse: async ({ adminApi }, use) => {
-    const title = `Доступ ${getRandomString(8)}`;
-    const courseResponse = await adminApi.courses.create({
-      title,
-      description: 'Курс для перевірки доступу',
-      category: 'access',
-      published: true,
-    });
-    await requireStatus(courseResponse, 201);
+    const course = generateCourse({ category: 'access' });
+    const courseResponse = await requireStatus(await adminApi.courses.create(course), 201);
     const id = (await courseResponse.json()).id;
 
-    const chapterTitle = `Розділ ${getRandomString(6)}`;
-    const notes = `Закритий конспект ${getRandomString(12)}`;
-    const chapterResponse = await adminApi.chapters.create(id, {
-      title: chapterTitle,
-      notes,
-      published: true,
-    });
-    await requireStatus(chapterResponse, 201);
+    const chapter = generateChapter();
+    const chapterResponse = await requireStatus(await adminApi.chapters.create(id, chapter), 201);
     const chapterId = (await chapterResponse.json()).id;
 
-    const fileName = `notes-${getRandomString(6)}.txt`;
-    const fileContent = `Матеріал курсу ${getRandomString(12)}`;
-    const fileResponse = await adminApi.attachments.upload(id, {
-      name: fileName,
-      mimeType: 'text/plain',
-      content: fileContent,
-    });
-    await requireStatus(fileResponse, 201);
+    const file = generateFile();
+    const fileResponse = await requireStatus(await adminApi.attachments.upload(id, file), 201);
     const fileId = (await fileResponse.json()).id;
 
-    await use({ id, title, chapterId, chapterTitle, notes, fileId, fileName, fileContent });
+    await use({
+      id,
+      title: course.title,
+      chapterId,
+      chapterTitle: chapter.title,
+      notes: chapter.notes,
+      fileId,
+      fileName: file.name,
+      fileContent: file.content,
+    });
 
     // Deleting the course also deletes its chapters, files and enrollments
     await adminApi.courses.remove(id);
   },
 
   quizCourse: async ({ adminApi, student }, use) => {
-    const course = await adminApi.courses.create({
-      title: `Quiz ${getRandomString(8)}`,
-      description: 'Курс з вправою',
-      category: 'quiz',
-      published: true,
-    });
-    await requireStatus(course, 201);
+    const course = await requireStatus(await adminApi.courses.create(generateCourse({ category: 'quiz' })), 201);
     const courseId: string = (await course.json()).id;
 
-    const chapter = await adminApi.chapters.create(courseId, {
-      title: 'Змінні',
-      notes: 'Конспект про змінні',
-      published: true,
-    });
-    await requireStatus(chapter, 201);
+    const chapter = await requireStatus(await adminApi.chapters.create(courseId, generateChapter()), 201);
     const chapterId: string = (await chapter.json()).id;
 
     const exercise = await adminApi.exercises.createQuiz(courseId, chapterId, quiz);

@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { getRandomEmail, getRandomString } from '@helpers/utils';
+import { generateUser } from '@utils';
 
 /**
  * Sign-in form and signing in through the API.
@@ -28,7 +28,8 @@ test.describe('Login: sign-in form', () => {
     async ({ signInPage }) => {
       await test.step('1. submit an email and password nobody registered with', async () => {
         await signInPage.goto();
-        await signInPage.signIn(getRandomEmail(), getRandomString(8));
+        const nobody = generateUser();
+        await signInPage.signIn(nobody.email, nobody.password);
       });
 
       await test.step('2. the form shows the error', async () => {

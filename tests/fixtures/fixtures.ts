@@ -9,8 +9,14 @@ import {
   LearnPage,
   SignInPage,
 } from '@pages';
-import { ADMIN_STATE, STUDENT_STATE, newApiClient, registerStudent, type Student } from '@helpers/session';
-import { BrowserSession } from '@helpers/browser-session';
+import {
+  ADMIN_STATE,
+  STUDENT_STATE,
+  newApiClient,
+  registerStudent,
+  type Student,
+  BrowserSession,
+} from '@utils';
 
 type MyFixture = {
   // Page objects

@@ -1,7 +1,8 @@
 import { type APIRequestContext } from '@playwright/test';
+import { BASE_URL } from '@utils/env';
 
 /** The app checks the Origin header on requests that change data (POST, PATCH, DELETE). */
-const ORIGIN = process.env.BASE_URL ?? 'http://localhost:3000';
+const ORIGIN = BASE_URL;
 
 type Body = { data?: unknown };
 

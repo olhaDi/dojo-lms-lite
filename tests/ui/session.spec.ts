@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { STUDENT_STATE, ADMIN_STATE } from '@helpers/session';
+import { STUDENT_STATE, ADMIN_STATE } from '@utils';
 
 /**
  * User session and cookies.

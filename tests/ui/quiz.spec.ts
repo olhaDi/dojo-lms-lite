@@ -1,6 +1,6 @@
 import { test as base, expect } from '@fixtures/course-fixtures';
 import { type ExerciseCard } from '@pages';
-import { playerQuiz } from '@helpers/quiz-helper';
+import { playerQuiz } from '@utils';
 import { quiz, CORRECT, WRONG, WRONG_MESSAGE, CORRECT_MESSAGE } from '@data/quiz';
 
 /**

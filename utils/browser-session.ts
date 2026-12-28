@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { type Cookie, type Page } from '@playwright/test';
 import { ApiClient } from '@controllers/ApiClient';
-import { BASE_URL } from './session';
+import { BASE_URL } from './env';
 
 const SESSION_COOKIE = 'dojo_session';
 

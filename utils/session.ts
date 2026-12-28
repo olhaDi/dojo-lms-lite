@@ -1,9 +1,8 @@
 import { type PlaywrightWorkerArgs } from '@playwright/test';
 import { ApiClient } from '@controllers/ApiClient';
-import { getRandomEmail, getRandomString } from './utils';
+import { BASE_URL } from './env';
+import { generateUser } from './data-generator';
 import { requireStatus } from './require-status';
-
-export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 
 /** Saved sessions, written by tests/setup/auth.setup.ts (git-ignored) */
 export const ADMIN_STATE = 'playwright/.auth/admin.json';
@@ -28,12 +27,8 @@ export async function registerStudent(
   playwright: PlaywrightWorkerArgs['playwright'],
 ): Promise<Student> {
   const api = await newApiClient(playwright);
-  const email = getRandomEmail();
-  const name = `Студент ${getRandomString(5)}`;
-  const response = await requireStatus(
-    await api.auth.signUp({ email, name, password: 'Student-pass-2026!' }),
-    201,
-  );
+  const { email, name, password } = generateUser();
+  const response = await requireStatus(await api.auth.signUp({ email, name, password }), 201);
   const { id } = (await response.json()).user as { id: string };
   return { id, email, name, api };
 }

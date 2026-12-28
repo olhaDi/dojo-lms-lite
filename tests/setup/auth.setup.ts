@@ -1,5 +1,5 @@
 import { test as setup, expect } from '@fixtures/fixtures';
-import { ADMIN_STATE, STUDENT_STATE } from '@helpers/session';
+import { ADMIN_STATE, STUDENT_STATE } from '@utils';
 import { USERS } from '@data/users';
 
 /**

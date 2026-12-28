@@ -1,5 +1,5 @@
 import { test, expect } from '@fixtures/course-fixtures';
-import { playerQuiz } from '@helpers/quiz-helper';
+import { playerQuiz } from '@utils';
 import { quiz, invalidAnswers } from '@data/quiz';
 
 /**
