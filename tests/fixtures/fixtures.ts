@@ -10,7 +10,7 @@ import {
   LearnPage,
   SignInPage,
 } from '@pages';
-import { BrowserSession } from '@utils';
+import { BrowserSession } from './browser-session';
 import { generateUser } from '@data/data-generator';
 import { USERS } from '@data/users';
 

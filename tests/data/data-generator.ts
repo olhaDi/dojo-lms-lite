@@ -1,4 +1,5 @@
 import { faker as fakerEN, fakerUK } from '@faker-js/faker';
+import { FAKER_SEED } from '@config/env';
 import { type SignUpData } from '@controllers/AuthController';
 import { type ChapterData } from '@controllers/ChaptersController';
 import { type CourseData } from '@controllers/CoursesController';
@@ -16,10 +17,9 @@ import { type FileData } from '@controllers/AttachmentsController';
  * Set FAKER_SEED=<number> to get the same data on every run, e.g. to
  * repeat a failure: FAKER_SEED=42 npx playwright test
  */
-const seed = Number(process.env.FAKER_SEED);
-if (Number.isInteger(seed)) {
-  fakerUK.seed(seed);
-  fakerEN.seed(seed);
+if (FAKER_SEED !== undefined) {
+  fakerUK.seed(FAKER_SEED);
+  fakerEN.seed(FAKER_SEED);
 }
 
 /** Random Latin letters, e.g. getRandomString(6) → 'kQzTwa' */

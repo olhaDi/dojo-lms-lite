@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { SESSION_COOKIE } from '@utils';
+import { SESSION_COOKIE } from '@fixtures/browser-session';
 
 /**
  * User session and cookies.

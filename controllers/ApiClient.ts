@@ -1,5 +1,5 @@
 import { type APIRequestContext, type PlaywrightWorkerArgs } from '@playwright/test';
-import { BASE_URL } from '@utils/env';
+import { BASE_URL } from '@config/env';
 import { AuthController } from './AuthController';
 import { CoursesController } from './CoursesController';
 import { StudentsController } from './StudentsController';

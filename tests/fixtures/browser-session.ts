@@ -1,7 +1,7 @@
 import { type Cookie, type Page } from '@playwright/test';
 import { ApiClient } from '@controllers/ApiClient';
 import { type Credentials } from '@controllers/AuthController';
-import { BASE_URL } from './env';
+import { BASE_URL } from '@config/env';
 
 /** The cookie the app keeps the session in */
 export const SESSION_COOKIE = 'dojo_session';

@@ -79,7 +79,7 @@ needs one, e.g. for dialogs) in the constructor and scopes every locator to that
    and add `<name>Page: async ({ page }, use) => { await use(new <Name>Page(page)); }`.
    Tests get page objects only from fixtures, never with `new <Name>Page(page)`.
    Components are not fixtures: the page creates them.
-4. Outside `pages/`, import with the tsconfig aliases: `@pages/…`, `@fixtures/fixtures`, `@utils`, `@data/…`.
+4. Outside `pages/`, import with the tsconfig aliases: `@pages/…`, `@fixtures/fixtures`, `@config/env`, `@data/…`.
 5. Run `npm run lint` and `npm run typecheck` and fix what they report.
 6. If a test uses the page, run `npx playwright test <file>` and report the result. If no test uses it yet,
    say that its locators are unchecked against the live app.

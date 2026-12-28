@@ -1,19 +1,19 @@
+import { ADMIN_CREDENTIALS, STUDENT_CREDENTIALS } from '@config/env';
+
 /**
- * Demo users created by the app's seed. Credentials come from .env
- * (ADMIN_* / STUDENT_*); the defaults match the app's .env.example.
+ * Demo users created by the app's seed. Credentials come from config/env.ts
+ * (ADMIN_* / STUDENT_* in .env).
  * Tests and helpers take users from here and never hard-code credentials.
  */
 export const USERS = {
   admin: {
     role: 'admin',
-    email: process.env.ADMIN_EMAIL ?? 'admin@dojo.test',
-    password: process.env.ADMIN_PASSWORD ?? 'Admin-demo-2026!',
+    ...ADMIN_CREDENTIALS,
     name: 'Адміністратор',
   },
   student: {
     role: 'student',
-    email: process.env.STUDENT_EMAIL ?? 'student@dojo.test',
-    password: process.env.STUDENT_PASSWORD ?? 'Student-demo-2026!',
+    ...STUDENT_CREDENTIALS,
     name: 'Студент',
   },
 } as const;

@@ -13,8 +13,7 @@
       "@pages/*": ["./pages/*"],
       "@controllers/*": ["./controllers/*"],
       "@fixtures/*": ["./tests/fixtures/*"],
-      "@utils": ["./utils/index.ts"],
-      "@utils/*": ["./utils/*"],
+      "@config/*": ["./config/*"],
       "@data/*": ["./tests/data/*"]
     }
   },
