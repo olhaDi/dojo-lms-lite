@@ -26,14 +26,13 @@ export class CourseLocators extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    const main = page.locator('main');
-    const aside = main.locator('aside.panel');
+    const aside = this.main.getByRole('complementary');
 
-    this.backToCoursesLink = main.getByRole('link', { name: '← Усі курси' });
-    this.heading = main.getByRole('heading', { level: 1 });
-    this.chapterItems = main.locator('ol.list > li');
+    this.backToCoursesLink = this.main.getByRole('link', { name: '← Усі курси' });
+    this.heading = this.main.getByRole('heading', { level: 1 });
+    this.chapterItems = this.main.getByRole('listitem');
     this.chapterLinks = this.chapterItems.getByRole('link');
-    this.noChaptersMessage = main.getByText('Розділи ще готуються.');
+    this.noChaptersMessage = this.main.getByText('Розділи ще готуються.');
 
     this.signInToLearnLink = aside.getByRole('link', { name: 'Увійти для навчання' });
     this.enrollButton = aside.getByRole('button', { name: 'Записатися на курс' });

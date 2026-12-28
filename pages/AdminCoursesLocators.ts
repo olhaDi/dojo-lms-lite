@@ -25,16 +25,18 @@ export class AdminCoursesLocators extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    const main = page.locator('main');
     const panel = (heading: string) =>
-      main.locator('section.panel').filter({
-        has: page.getByRole('heading', { name: heading, level: 2 }),
-      });
+      // <section> has no accessible name, so it is not a "region": find it by its heading.
+      // hasNot skips the outer <section> that wraps several panels
+      this.main
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+        .filter({ hasNot: page.locator('section') });
 
-    this.heading = main.getByRole('heading', { name: 'Керування курсами', level: 1 });
+    this.heading = this.main.getByRole('heading', { name: 'Керування курсами', level: 1 });
 
     this.coursesPanel = panel('Усі курси');
-    this.courseItems = this.coursesPanel.locator('ul.list > li');
+    this.courseItems = this.coursesPanel.getByRole('listitem');
     this.emptyMessage = this.coursesPanel.getByText('Створіть перший курс.');
 
     this.newCoursePanel = panel('Новий курс');
@@ -60,6 +62,6 @@ export class AdminCoursesLocators extends BasePage {
 
   /** Status badge of a course: "Опубліковано" or "Чернетка". */
   courseStatus(title: string): Locator {
-    return this.courseItem(title).locator('.badge');
+    return this.courseItem(title).getByText(/^(Опубліковано|Чернетка)$/);
   }
 }

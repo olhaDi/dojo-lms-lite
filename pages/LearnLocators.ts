@@ -25,15 +25,14 @@ export class LearnLocators extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    const main = page.locator('main');
-    this.backToDashboardLink = main.getByRole('link', { name: '← Моє навчання' });
-    this.heading = main.getByRole('heading', { level: 1 });
-    this.chapterNav = main.locator('aside.chapter-nav');
+    this.backToDashboardLink = this.main.getByRole('link', { name: '← Моє навчання' });
+    this.heading = this.main.getByRole('heading', { level: 1 });
+    this.chapterNav = this.main.getByRole('complementary');
     this.chapterLinks = this.chapterNav.locator('a[href^="/learn/"]');
     this.filesHeading = this.chapterNav.getByRole('heading', { name: 'Файли курсу' });
     this.fileLinks = this.chapterNav.locator('a[href*="/attachments/"]');
-    // The direct child only: exercise cards are <article> elements too
-    this.lesson = main.locator('.player > article');
+    // Exercise cards are articles too: the lesson is the one with the chapter's <h1>
+    this.lesson = this.main.getByRole('article').filter({ has: page.getByRole('heading', { level: 1 }) });
     this.notesTab = this.lesson.getByRole('tab', { name: 'Конспект' });
     this.exercisesTab = this.lesson.getByRole('tab', { name: 'Вправи' });
     this.tabPanel = this.lesson.getByRole('tabpanel');
@@ -42,7 +41,7 @@ export class LearnLocators extends BasePage {
   /** One exercise on the "Вправи" tab, found by its title. */
   exercise(title: string): ExerciseCard {
     return new ExerciseCard(
-      this.tabPanel.locator('article.panel').filter({
+      this.tabPanel.getByRole('article').filter({
         has: this.page.getByRole('heading', { name: title, level: 3 }),
       }),
     );

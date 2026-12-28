@@ -38,7 +38,7 @@ export class ExerciseCard {
     this.doneBadge = root.getByText('✓ Виконано', { exact: true });
 
     this.options = root.getByRole('radio');
-    this.optionLabels = root.locator('fieldset label');
+    this.optionLabels = root.getByRole('group', { name: 'Оберіть відповідь' }).locator('label');
     this.checkedOptions = root.getByRole('radio', { checked: true });
     this.checkAnswerButton = root.getByRole('button', { name: 'Перевірити відповідь' });
     this.resultMessage = root.getByRole('status');

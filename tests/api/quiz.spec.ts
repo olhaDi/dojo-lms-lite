@@ -1,5 +1,5 @@
 import { test, expect } from '@fixtures/course-fixtures';
-import { quiz, invalidAnswers } from '@data/quiz';
+import { quiz, invalidAnswers, INVALID_ANSWER_ERROR, EDITED_PROMPT } from '@data/quiz';
 
 /**
  * Quiz through the HTTP API (test plan item 7): grading on the server, the correct answer is
@@ -66,10 +66,10 @@ test.describe('Quiz API', () => {
       async ({ quizCourse, student, playerQuiz }) => {
         const { courseId, chapterId, quizId } = quizCourse;
 
-        await test.step(`1. send ${JSON.stringify(answer)} → 400 "Оберіть відповідь"`, async () => {
+        await test.step(`1. send ${JSON.stringify(answer)} → 400 "${INVALID_ANSWER_ERROR}"`, async () => {
           const response = await student.api.exercises.submitAnswer(courseId, chapterId, quizId, answer);
           expect(response.status()).toBe(400);
-          expect((await response.json()).error).toBe('Оберіть відповідь');
+          expect((await response.json()).error).toBe(INVALID_ANSWER_ERROR);
         });
 
         await test.step('2. the rejected answer is not saved as an attempt', async () => {
@@ -93,12 +93,12 @@ test.describe('Quiz API', () => {
       await test.step('2. admin saves the quiz with a new question', async () => {
         const updated = await adminApi.exercises.updateQuiz(courseId, chapterId, quizId, {
           ...quiz,
-          prompt: 'Яке ключове слово оголошує незмінну змінну?',
+          prompt: EDITED_PROMPT,
         });
         expect(updated.status()).toBe(200);
       });
 
-      await test.step('3. the student\'s result is reset', async () => {
+      await test.step("3. the student's result is reset", async () => {
         expect(await playerQuiz()).toMatchObject({ passed: 0, saved_answer: '' });
       });
     },

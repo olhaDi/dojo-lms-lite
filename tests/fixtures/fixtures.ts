@@ -1,6 +1,7 @@
 import { test as base, expect, type PlaywrightWorkerArgs } from '@playwright/test';
 import { ApiClient } from '@controllers/ApiClient';
-import { requireStatus } from '@controllers/require-status';
+import { type AuthResponse } from '@controllers/AuthController';
+import { requireJson, requireStatus } from '@controllers/require-status';
 import {
   AdminCoursePage,
   AdminCoursesPage,
@@ -21,8 +22,7 @@ export type Student = { id: string; email: string; name: string; api: ApiClient 
 async function registerStudent(playwright: PlaywrightWorkerArgs['playwright']): Promise<Student> {
   const api = await ApiClient.create(playwright);
   const user = generateUser();
-  const response = await requireStatus(await api.auth.signUp(user), 201);
-  const { id } = (await response.json()).user as { id: string };
+  const { id } = (await requireJson<AuthResponse>(api.auth.signUp(user), 201)).user;
   return { id, email: user.email, name: user.name, api };
 }
 
@@ -86,7 +86,7 @@ const test = base.extend<MyOptions & MyFixture, MyWorkerFixture>({
       const clients = new Map<Role, Promise<ApiClient>>();
       const signIn = async (role: Role) => {
         const api = await ApiClient.create(playwright);
-        await requireStatus(await api.auth.signIn(USERS[role]), 200);
+        await requireStatus(api.auth.signIn(USERS[role]), 200);
         return api;
       };
       await use({

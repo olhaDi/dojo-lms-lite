@@ -27,13 +27,14 @@ export class HeaderLocators {
   constructor(page: Page) {
     this.nav = page.getByRole('navigation', { name: 'Головна навігація' });
 
-    this.brandLink = this.nav.locator('a.brand');
+    this.brandLink = this.nav.getByRole('link', { name: 'dojo .lms lite' });
     this.coursesLink = this.nav.getByRole('link', { name: 'Курси', exact: true });
 
     this.signInLink = this.nav.getByRole('link', { name: 'Увійти', exact: true });
     this.signUpLink = this.nav.getByRole('link', { name: 'Зареєструватися', exact: true });
 
     this.myLearningLink = this.nav.getByRole('link', { name: 'Моє навчання', exact: true });
+    // Plain text with no role or label: a CSS class is the only hook
     this.userName = this.nav.locator('.username');
     this.signOutButton = this.nav.getByRole('button', { name: 'Вийти', exact: true });
 

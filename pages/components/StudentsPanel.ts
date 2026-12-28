@@ -24,9 +24,12 @@ export class StudentsPanel {
     this.heading = root.getByRole('heading', { level: 2 });
     this.emailInput = root.getByLabel('Email студента');
     this.addButton = root.getByRole('button', { name: 'Додати учасника' });
-    this.items = root.locator('ul.list > li');
-    // Only the add form shows errors; revoke forms are inside the list items
-    this.errorMessage = root.locator(':scope > form').getByRole('alert');
+    this.items = root.getByRole('listitem');
+    // The add form's error, not one from a revoke form inside a list item
+    this.errorMessage = root
+      .locator('form')
+      .filter({ has: page.getByLabel('Email студента') })
+      .getByRole('alert');
     this.confirmDialog = new ConfirmDialog(page);
   }
 

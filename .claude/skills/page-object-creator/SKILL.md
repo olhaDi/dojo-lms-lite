@@ -41,12 +41,15 @@ needs one, e.g. for dialogs) in the constructor and scopes every locator to that
 ## Locators
 
 - The app has **no `data-test` attributes**: do not use `getByTestId`. Use `getByRole`, then `getByLabel`, then
-  `getByText`; CSS only for structure the roles do not expose (`article.card`, `ul.list > li`, `section.panel`).
+  `getByText`. Cards are `getByRole('article')`, list rows `getByRole('listitem')`, side panels
+  `getByRole('complementary')`. No styling classes (`.card`, `.panel`, `.badge`): they change with the design.
+  CSS only when an element has no role, label or text to find it by (e.g. `.username` in the header), with a comment why.
 - The UI is in Ukrainian: copy names exactly from the live page and pass `exact: true` when a shorter text
   could also match.
-- Scope to `main` (or to the panel/component root): the header repeats links such as "Увійти" and "Курси",
+- Scope to `this.main` from BasePage (never a new `page.locator('main')`), or to the panel/component root: the header repeats links such as "Увійти" and "Курси",
   and Next.js adds a hidden `role="alert"` outside `<main>`.
-- Panels on admin pages: find the `section.panel` that has the `h2` with the panel title, then scope inside it.
+- Panels on admin pages: `<section>` has no accessible name, so take the innermost `section` that has the `h2`
+  with the panel title: `.filter({ has: heading }).filter({ hasNot: page.locator('section') })`, then scope inside it.
 - Name locators after the element and its kind: `emailInput`, `enrollButton`, `studentsHeading`, `fileLinks`.
 - Locators that depend on a value (a course title, an email) are methods, not fields: keep the list locator as a
   field and narrow it (`courseCard(title)`, `item(email)`).

@@ -48,14 +48,16 @@ export class AdminCourseLocators extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    const main = page.locator('main');
     const panel = (heading: string | RegExp) =>
-      main.locator('section.panel').filter({
-        has: page.getByRole('heading', { name: heading, level: 2 }),
-      });
+      // <section> has no accessible name, so it is not a "region": find it by its heading.
+      // hasNot skips the outer <section> that wraps several panels
+      this.main
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+        .filter({ hasNot: page.locator('section') });
 
-    this.backToCoursesLink = main.getByRole('link', { name: '← Керування курсами' });
-    this.heading = main.getByRole('heading', { level: 1 });
+    this.backToCoursesLink = this.main.getByRole('link', { name: '← Керування курсами' });
+    this.heading = this.main.getByRole('heading', { level: 1 });
 
     this.settingsPanel = panel('Налаштування курсу');
     this.titleInput = this.settingsPanel.getByLabel('Назва курсу');
@@ -76,10 +78,9 @@ export class AdminCourseLocators extends BasePage {
 
     this.studentsPanel = panel(/^Учасники/);
 
-    this.viewCourseLink = main.getByRole('link', { name: 'Переглянути курс' });
+    this.viewCourseLink = this.main.getByRole('link', { name: 'Переглянути курс' });
 
     this.deletePanel = panel('Видалення курсу');
     this.deleteCourseButton = this.deletePanel.getByRole('button', { name: 'Видалити курс' });
   }
-
 }

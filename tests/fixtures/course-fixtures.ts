@@ -1,5 +1,5 @@
 import { test as base, expect } from './fixtures';
-import { requireStatus } from '@controllers/require-status';
+import { createdId, requireJson, requireStatus } from '@controllers/require-status';
 import { generateChapter, generateCourse, generateFile } from '@data/data-generator';
 import { type CourseData } from '@controllers/CoursesController';
 import { quiz } from '@data/quiz';
@@ -53,8 +53,7 @@ const test = base.extend<{
 }>({
   publishedCourse: async ({ adminApi }, use) => {
     const data = generateCourse();
-    const response = await requireStatus(await adminApi.courses.create(data), 201);
-    const { id } = (await response.json()) as { id: string };
+    const id = await createdId(adminApi.courses.create(data));
 
     await use({ ...data, id });
 
@@ -62,37 +61,26 @@ const test = base.extend<{
   },
 
   draftCourseId: async ({ adminApi }, use) => {
-    const response = await requireStatus(
-      await adminApi.courses.create(generateCourse({ published: false })),
-      201,
-    );
-    const { id } = (await response.json()) as { id: string };
+    const id = await createdId(adminApi.courses.create(generateCourse({ published: false })));
     await use(id);
     await adminApi.courses.remove(id);
   },
 
   otherCourseId: async ({ adminApi }, use) => {
-    const response = await requireStatus(
-      await adminApi.courses.create(generateCourse()),
-      201,
-    );
-    const { id } = (await response.json()) as { id: string };
+    const id = await createdId(adminApi.courses.create(generateCourse()));
     await use(id);
     await adminApi.courses.remove(id);
   },
 
   accessCourse: async ({ adminApi }, use) => {
     const course = generateCourse({ category: 'access' });
-    const courseResponse = await requireStatus(await adminApi.courses.create(course), 201);
-    const id = (await courseResponse.json()).id;
+    const id = await createdId(adminApi.courses.create(course));
 
     const chapter = generateChapter();
-    const chapterResponse = await requireStatus(await adminApi.chapters.create(id, chapter), 201);
-    const chapterId = (await chapterResponse.json()).id;
+    const chapterId = await createdId(adminApi.chapters.create(id, chapter));
 
     const file = generateFile();
-    const fileResponse = await requireStatus(await adminApi.attachments.upload(id, file), 201);
-    const fileId = (await fileResponse.json()).id;
+    const fileId = await createdId(adminApi.attachments.upload(id, file));
 
     await use({
       id,
@@ -110,18 +98,12 @@ const test = base.extend<{
   },
 
   quizCourse: async ({ adminApi, student }, use) => {
-    const course = await requireStatus(await adminApi.courses.create(generateCourse({ category: 'quiz' })), 201);
-    const courseId: string = (await course.json()).id;
-
-    const chapter = await requireStatus(await adminApi.chapters.create(courseId, generateChapter()), 201);
-    const chapterId: string = (await chapter.json()).id;
-
-    const exercise = await adminApi.exercises.createQuiz(courseId, chapterId, quiz);
-    await requireStatus(exercise, 201);
-    const quizId: string = (await exercise.json()).id;
+    const courseId = await createdId(adminApi.courses.create(generateCourse({ category: 'quiz' })));
+    const chapterId = await createdId(adminApi.chapters.create(courseId, generateChapter()));
+    const quizId = await createdId(adminApi.exercises.createQuiz(courseId, chapterId, quiz));
 
     // `student` is the same new student the test gets
-    await requireStatus(await student.api.courses.enroll(courseId), 200);
+    await requireStatus(student.api.courses.enroll(courseId), 200);
 
     await use({ courseId, chapterId, quizId });
 
@@ -131,8 +113,10 @@ const test = base.extend<{
   playerQuiz: async ({ student, quizCourse }, use) => {
     const { courseId, chapterId, quizId } = quizCourse;
     await use(async () => {
-      const response = await requireStatus(await student.api.chapters.getOne(courseId, chapterId), 200);
-      const { exercises } = (await response.json()) as { exercises: PlayerQuiz[] };
+      const { exercises } = await requireJson<{ exercises: PlayerQuiz[] }>(
+        student.api.chapters.getOne(courseId, chapterId),
+        200,
+      );
       return exercises.find((exercise) => exercise.id === quizId)!;
     });
   },

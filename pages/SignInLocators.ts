@@ -16,12 +16,11 @@ export class SignInLocators extends BasePage {
 
     // Scoped to <main>: the header also has an "Увійти" link, and Next.js
     // adds its own hidden role="alert" element outside <main>.
-    const main = page.locator('main');
-    this.heading = main.getByRole('heading', { name: 'Увійти до навчання' });
-    this.emailInput = main.getByRole('textbox', { name: 'Email', exact: true });
-    this.passwordInput = main.getByLabel('Пароль', { exact: true });
-    this.submitButton = main.getByRole('button', { name: 'Увійти', exact: true });
-    this.errorMessage = main.getByRole('alert');
-    this.createAccountLink = main.getByRole('link', { name: 'Створити обліковий запис' });
+    this.heading = this.main.getByRole('heading', { name: 'Увійти до навчання' });
+    this.emailInput = this.main.getByRole('textbox', { name: 'Email', exact: true });
+    this.passwordInput = this.main.getByLabel('Пароль', { exact: true });
+    this.submitButton = this.main.getByRole('button', { name: 'Увійти', exact: true });
+    this.errorMessage = this.main.getByRole('alert');
+    this.createAccountLink = this.main.getByRole('link', { name: 'Створити обліковий запис' });
   }
 }

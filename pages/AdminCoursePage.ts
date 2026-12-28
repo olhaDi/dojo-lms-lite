@@ -31,12 +31,7 @@ export class AdminCoursePage extends AdminCourseLocators {
   }
 
   /** Fills only the fields that are given, then saves. */
-  async editCourse(data: {
-    title?: string;
-    description?: string;
-    category?: string;
-    published?: boolean;
-  }) {
+  async editCourse(data: { title?: string; description?: string; category?: string; published?: boolean }) {
     if (data.title !== undefined) await this.titleInput.fill(data.title);
     if (data.description !== undefined) await this.descriptionInput.fill(data.description);
     if (data.category !== undefined) await this.categoryInput.fill(data.category);

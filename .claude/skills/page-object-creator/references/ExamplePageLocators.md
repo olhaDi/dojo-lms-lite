@@ -8,7 +8,7 @@ import { BasePage } from './BasePage';
 export class DashboardLocators extends BasePage {
   readonly heading: Locator;
   readonly welcomeText: Locator;
-  /** One <article class="card"> per enrolled course */
+  /** One article (card) per enrolled course */
   readonly courseCards: Locator;
   /** "Ви ще не записані на курси." when there are no enrollments */
   readonly emptyMessage: Locator;
@@ -17,13 +17,12 @@ export class DashboardLocators extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    // Scoped to <main>: the header repeats some links
-    const main = page.locator('main');
-    this.heading = main.getByRole('heading', { name: 'Моє навчання', level: 1 });
-    this.welcomeText = main.getByText(/^Вітаємо,/);
-    this.courseCards = main.locator('article.card');
-    this.emptyMessage = main.getByText('Ви ще не записані на курси.');
-    this.chooseCourseLink = main.getByRole('link', { name: 'Обрати курс →' });
+    // Scoped to this.main (from BasePage): the header repeats some links
+    this.heading = this.main.getByRole('heading', { name: 'Моє навчання', level: 1 });
+    this.welcomeText = this.main.getByText(/^Вітаємо,/);
+    this.courseCards = this.main.getByRole('article');
+    this.emptyMessage = this.main.getByText('Ви ще не записані на курси.');
+    this.chooseCourseLink = this.main.getByRole('link', { name: 'Обрати курс →' });
   }
 
   /** Card of one enrolled course, found by its title (a value, so a method, not a field). */

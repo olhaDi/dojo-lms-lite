@@ -1,6 +1,7 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
 import { generateUser } from '@data/data-generator';
+import { MESSAGES } from '@data/messages';
 
 /**
  * Sign-in form and signing in through the API.
@@ -33,7 +34,7 @@ test.describe('Login: sign-in form', () => {
       });
 
       await test.step('2. the form shows the error', async () => {
-        await expect(signInPage.errorMessage).toHaveText('Неправильний email або пароль');
+        await expect(signInPage.errorMessage).toHaveText(MESSAGES.signIn.wrongCredentials);
       });
     },
   );

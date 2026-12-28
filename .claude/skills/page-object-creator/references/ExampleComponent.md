@@ -23,8 +23,12 @@ export class StudentsPanel {
     this.heading = root.getByRole('heading', { level: 2 });
     this.emailInput = root.getByLabel('Email студента');
     this.addButton = root.getByRole('button', { name: 'Додати учасника' });
-    this.items = root.locator('ul.list > li');
-    this.errorMessage = root.locator(':scope > form').getByRole('alert');
+    this.items = root.getByRole('listitem');
+    // The add form's error, not one from a revoke form inside a list item
+    this.errorMessage = root
+      .locator('form')
+      .filter({ has: page.getByLabel('Email студента') })
+      .getByRole('alert');
     this.confirmDialog = new ConfirmDialog(page);
   }
 
@@ -51,9 +55,11 @@ The page creates it from the panel locator:
 
 ```typescript
 // pages/AdminCourseLocators.ts
-this.studentsPanel = main.locator('section.panel').filter({
-  has: page.getByRole('heading', { name: /^Учасники/, level: 2 }),
-});
+// innermost <section> with the heading: an outer <section> wraps several panels
+this.studentsPanel = this.main
+  .locator('section')
+  .filter({ has: page.getByRole('heading', { name: /^Учасники/, level: 2 }) })
+  .filter({ hasNot: page.locator('section') });
 
 // pages/AdminCoursePage.ts
 readonly students: StudentsPanel;

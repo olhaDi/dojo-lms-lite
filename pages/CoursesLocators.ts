@@ -14,14 +14,13 @@ export class CoursesLocators extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    const main = page.locator('main');
-    this.heading = main.getByRole('heading', { name: 'Курси', level: 1 });
-    this.searchInput = main.getByRole('searchbox', { name: 'Пошук' });
-    this.categorySelect = main.getByRole('combobox', { name: 'Категорія' });
-    this.searchButton = main.getByRole('button', { name: 'Знайти', exact: true });
-    this.resetLink = main.getByRole('link', { name: 'Скинути', exact: true });
-    this.courseCards = main.locator('article.card');
-    this.emptyMessage = main.getByText('Курсів не знайдено. Спробуйте інший запит.');
+    this.heading = this.main.getByRole('heading', { name: 'Курси', level: 1 });
+    this.searchInput = this.main.getByRole('searchbox', { name: 'Пошук' });
+    this.categorySelect = this.main.getByRole('combobox', { name: 'Категорія' });
+    this.searchButton = this.main.getByRole('button', { name: 'Знайти', exact: true });
+    this.resetLink = this.main.getByRole('link', { name: 'Скинути', exact: true });
+    this.courseCards = this.main.getByRole('article');
+    this.emptyMessage = this.main.getByText('Курсів не знайдено. Спробуйте інший запит.');
   }
 
   /** Card of one course in the catalog, found by its title. */

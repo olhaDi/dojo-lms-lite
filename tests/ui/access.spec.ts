@@ -1,5 +1,6 @@
 import { test, expect } from '@fixtures/course-fixtures';
 import { getRandomEmail } from '@data/data-generator';
+import { MESSAGES } from '@data/messages';
 
 /**
  * Access to a course through the UI (test plan item 6): what guests, students and the
@@ -117,14 +118,14 @@ test.describe('Access: admin adds a student manually', () => {
       await test.step('1. admin opens the course: no students yet', async () => {
         await browserSession.useSessionOf(adminApi);
         await adminCoursePage.goto(accessCourse.id);
-        await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+        await expect(adminCoursePage.students.heading).toHaveText(MESSAGES.students.heading(0));
       });
 
       await test.step('2. admin adds the student by email', async () => {
         await adminCoursePage.students.add(student.email);
         await expect(adminCoursePage.students.item(student.email)).toBeVisible();
         await expect(adminCoursePage.students.item(student.email)).toContainText(student.name);
-        await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
+        await expect(adminCoursePage.students.heading).toHaveText(MESSAGES.students.heading(1));
       });
 
       await test.step('3. the student is enrolled without clicking "Записатися на курс"', async () => {
@@ -151,9 +152,9 @@ test.describe('Access: admin adds a student manually', () => {
       });
 
       await test.step('2. an error is shown and the list stays empty', async () => {
-        await expect(adminCoursePage.students.errorMessage).toHaveText('Користувача з таким email не знайдено');
+        await expect(adminCoursePage.students.errorMessage).toHaveText(MESSAGES.students.unknownEmail);
         await expect(adminCoursePage.students.items).toHaveCount(0);
-        await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+        await expect(adminCoursePage.students.heading).toHaveText(MESSAGES.students.heading(0));
       });
     },
   );
@@ -183,13 +184,12 @@ test.describe('Access: admin revokes access', () => {
         await adminCoursePage.goto(accessCourse.id);
         await expect(adminCoursePage.students.item(student.email)).toBeVisible();
         const confirmText = await adminCoursePage.students.remove(student.email);
-        // The app stores emails in lower case
-        expect(confirmText).toBe(`Відкликати доступ для ${student.email.toLowerCase()}?`);
+        expect(confirmText).toBe(MESSAGES.students.revokeConfirm(student.email));
       });
 
       await test.step('3. the student is gone from "Учасники"', async () => {
         await expect(adminCoursePage.students.item(student.email)).toBeHidden();
-        await expect(adminCoursePage.students.heading).toHaveText('Учасники (0)');
+        await expect(adminCoursePage.students.heading).toHaveText(MESSAGES.students.heading(0));
       });
 
       await test.step('4. API: the lesson and the file are closed again (403)', async () => {
@@ -224,7 +224,7 @@ test.describe('Access: admin revokes access', () => {
 
       await test.step('3. the student is still enrolled', async () => {
         await expect(adminCoursePage.students.item(student.email)).toBeVisible();
-        await expect(adminCoursePage.students.heading).toHaveText('Учасники (1)');
+        await expect(adminCoursePage.students.heading).toHaveText(MESSAGES.students.heading(1));
         expect((await student.api.chapters.getOne(accessCourse.id, accessCourse.chapterId)).status()).toBe(200);
       });
     },

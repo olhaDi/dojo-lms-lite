@@ -1,7 +1,12 @@
 {
   "name": "dojo-lms-lite",
   "version": "1.0.0",
-  "description": "",
+  "description": "Playwright end-to-end and API tests for the Dojo LMS Lite app",
+  "author": "olhaDi",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.17.0"
+  },
   "scripts": {
     "test": "playwright test",
     "test:ui": "playwright test --project=ui",
@@ -12,15 +17,15 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
     "test:smoke": "playwright test --grep @smoke",
-    "test:regression": "playwright test --grep @regression"
+    "test:regression": "playwright test --grep @regression",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/olhaDi/dojo-lms-lite.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
   "bugs": {
     "url": "https://github.com/olhaDi/dojo-lms-lite/issues"
   },
@@ -32,8 +37,10 @@
     "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-playwright": "^2.12.3",
     "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0"
   }

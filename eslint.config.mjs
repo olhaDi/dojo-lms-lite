@@ -3,6 +3,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import playwright from 'eslint-plugin-playwright';
 import globals from 'globals';
+import prettier from 'eslint-config-prettier/flat';
 
 export default tseslint.config(
   {
@@ -42,10 +43,7 @@ export default tseslint.config(
       'playwright/no-focused-test': 'error',
       'playwright/no-skipped-test': 'warn',
       // Tests check through page objects, e.g. expect(signInPage.errorMessage)
-      'playwright/expect-expect': [
-        'warn',
-        { assertFunctionNames: ['expect'] },
-      ],
+      'playwright/expect-expect': ['warn', { assertFunctionNames: ['expect'] }],
       // Prefer `expect(locator).toBeVisible()` over `expect(await locator.isVisible())`
       'playwright/prefer-web-first-assertions': 'error',
       // Off on purpose: the course asks for `if` inside data-driven tests (login.spec.ts).
@@ -56,4 +54,7 @@ export default tseslint.config(
       'no-console': 'warn',
     },
   },
+
+  // Last: turns off ESLint rules that clash with Prettier, which owns formatting
+  prettier,
 );

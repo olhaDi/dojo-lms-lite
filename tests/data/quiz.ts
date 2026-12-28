@@ -12,9 +12,21 @@ export const quiz: QuizExercise = {
 export const CORRECT = 'const';
 export const WRONG = 'let';
 
+/** The prompt as the player shows it: Markdown rendered, so without ** */
+export const PROMPT_TEXT = 'Яке ключове слово оголошує константу?';
+
+/** A new prompt for the test that edits the quiz */
+export const EDITED_PROMPT = 'Яке ключове слово оголошує незмінну змінну?';
+
 /** What the player shows after checking an answer */
 export const WRONG_MESSAGE = 'Відповідь неправильна. Спробуйте ще раз.';
 export const CORRECT_MESSAGE = '✓ Правильно!';
+
+/** The server's error for an invalid answer (400) */
+export const INVALID_ANSWER_ERROR = 'Оберіть відповідь';
+
+/** Error text the mocked server answers with, to check the player shows it */
+export const MOCKED_SERVER_ERROR = 'Сервер тимчасово недоступний';
 
 /** Data-driven: answers the server must reject */
 export const invalidAnswers = [

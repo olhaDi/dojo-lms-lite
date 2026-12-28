@@ -49,8 +49,6 @@ export class LearnPage extends LearnLocators {
    * never reaches the real server. Lets a test see how the page shows server errors.
    */
   async mockExerciseAttemptError(status: number, error: string) {
-    await this.page.route('**/exercises/*/attempt', (route) =>
-      route.fulfill({ status, json: { error } }),
-    );
+    await this.page.route('**/exercises/*/attempt', (route) => route.fulfill({ status, json: { error } }));
   }
 }

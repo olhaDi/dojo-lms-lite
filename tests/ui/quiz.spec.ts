@@ -1,6 +1,6 @@
 import { test as base, expect } from '@fixtures/course-fixtures';
 import { type ExerciseCard } from '@pages';
-import { quiz, CORRECT, WRONG, WRONG_MESSAGE, CORRECT_MESSAGE } from '@data/quiz';
+import { quiz, CORRECT, WRONG, WRONG_MESSAGE, CORRECT_MESSAGE, PROMPT_TEXT, MOCKED_SERVER_ERROR } from '@data/quiz';
 
 /**
  * Quiz in the player (test plan item 7): wrong and correct answer, another try,
@@ -26,7 +26,7 @@ test.describe('Quiz in the player', () => {
     async ({ quizCard }) => {
       await test.step('1. the card shows the title, the question and all options', async () => {
         await expect(quizCard.title).toHaveText(quiz.title);
-        await expect(quizCard.root).toContainText('Яке ключове слово оголошує константу?');
+        await expect(quizCard.root).toContainText(PROMPT_TEXT);
         await expect(quizCard.optionLabels).toHaveText(quiz.options);
       });
 
@@ -107,7 +107,7 @@ test.describe('Quiz in the player', () => {
     { tag: ['@quiz', '@regression', '@student'] },
     async ({ quizCard, learnPage, playerQuiz }) => {
       await test.step('1. mock the attempt endpoint with a 500 error', async () => {
-        await learnPage.mockExerciseAttemptError(500, 'Сервер тимчасово недоступний');
+        await learnPage.mockExerciseAttemptError(500, MOCKED_SERVER_ERROR);
       });
 
       await test.step('2. answer the quiz', async () => {
@@ -115,7 +115,7 @@ test.describe('Quiz in the player', () => {
       });
 
       await test.step('3. the page shows the server error, not a result', async () => {
-        await expect(quizCard.errorMessage).toHaveText('Сервер тимчасово недоступний');
+        await expect(quizCard.errorMessage).toHaveText(MOCKED_SERVER_ERROR);
         await expect(quizCard.resultMessage).toBeHidden();
         await expect(quizCard.doneBadge).toBeHidden();
       });
