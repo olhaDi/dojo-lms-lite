@@ -27,6 +27,10 @@ export type AccessCourse = {
 const test = base.extend<{
   /** A published course with random title, description and category */
   publishedCourse: PublishedCourse;
+  /** ID of an unpublished course (a draft) */
+  draftCourseId: string;
+  /** ID of a second published course, empty: for checks across two courses */
+  otherCourseId: string;
   accessCourse: AccessCourse;
   /** A published course with one chapter and the quiz; the `student` fixture is enrolled */
   quizCourse: QuizCourse;
@@ -43,6 +47,36 @@ const test = base.extend<{
 
     await use({ ...data, id });
 
+    await adminApi.courses.remove(id);
+  },
+
+  draftCourseId: async ({ adminApi }, use) => {
+    const response = await requireStatus(
+      await adminApi.courses.create({
+        title: `Чернетка ${getRandomString(8)}`,
+        description: 'Неопублікований курс',
+        category: 'access',
+        published: false,
+      }),
+      201,
+    );
+    const { id } = (await response.json()) as { id: string };
+    await use(id);
+    await adminApi.courses.remove(id);
+  },
+
+  otherCourseId: async ({ adminApi }, use) => {
+    const response = await requireStatus(
+      await adminApi.courses.create({
+        title: `Інший ${getRandomString(8)}`,
+        description: 'Другий курс',
+        category: 'access',
+        published: true,
+      }),
+      201,
+    );
+    const { id } = (await response.json()) as { id: string };
+    await use(id);
     await adminApi.courses.remove(id);
   },
 

@@ -1,32 +1,18 @@
 import { test, expect } from '@fixtures/course-fixtures';
-import { getRandomString } from '@helpers/utils';
 
 /**
  * Access to a course through the HTTP API (test plan item 6): enrollment rules,
  * revoking, and file downloads, checked without a browser.
+ * Courses come from @fixtures/course-fixtures and are deleted after each test, even a failed one.
  */
 
 test.describe('Access: student without enrollment', () => {
   test(
     'ACCESS-003 student cannot enroll in a draft course',
     { tag: ['@access', '@regression', '@student'] },
-    async ({ student, adminApi }) => {
-      const draftId = await test.step('1. admin creates a draft course', async () => {
-        const draft = await adminApi.courses.create({
-          title: `Чернетка ${getRandomString(8)}`,
-          description: 'draft',
-          category: 'access',
-          published: false,
-        });
-        return (await draft.json()).id as string;
-      });
-
-      await test.step('2. enrolling in the draft → 404', async () => {
-        expect((await student.api.courses.enroll(draftId)).status()).toBe(404);
-      });
-
-      await test.step('3. clean up the draft', async () => {
-        await adminApi.courses.remove(draftId);
+    async ({ student, draftCourseId }) => {
+      await test.step('1. enrolling in a draft course → 404', async () => {
+        expect((await student.api.courses.enroll(draftCourseId)).status()).toBe(404);
       });
     },
   );
@@ -113,25 +99,13 @@ test.describe('Access: course files', () => {
   test(
     'FILES-003 file of another course is not found through a course the student is enrolled in',
     { tag: ['@files', '@regression', '@student'] },
-    async ({ accessCourse, student, adminApi }) => {
-      const otherId = await test.step('1. admin creates another course, the student enrolls there', async () => {
-        const other = await adminApi.courses.create({
-          title: `Інший ${getRandomString(8)}`,
-          description: 'other',
-          category: 'access',
-          published: true,
-        });
-        const id = (await other.json()).id as string;
-        expect((await student.api.courses.enroll(id)).status()).toBe(200);
-        return id;
+    async ({ accessCourse, otherCourseId, student }) => {
+      await test.step('1. the student enrolls in the other course only', async () => {
+        expect((await student.api.courses.enroll(otherCourseId)).status()).toBe(200);
       });
 
       await test.step("2. asking for this course's file through the other course → 404", async () => {
-        expect((await student.api.attachments.download(otherId, accessCourse.fileId)).status()).toBe(404);
-      });
-
-      await test.step('3. clean up the other course', async () => {
-        await adminApi.courses.remove(otherId);
+        expect((await student.api.attachments.download(otherCourseId, accessCourse.fileId)).status()).toBe(404);
       });
     },
   );

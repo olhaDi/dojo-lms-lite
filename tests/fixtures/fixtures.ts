@@ -27,7 +27,7 @@ type MyFixture = {
   /** Errors the page printed to the console or threw, collected during the test */
   consoleErrors: string[];
 
-  /** A new student, registered and signed in through the API */
+  /** A new student, registered and signed in through the API; deleted after the test */
   student: Student;
   /** A second new student, for tests that need two users */
   otherStudent: Student;
@@ -61,14 +61,17 @@ const test = base.extend<MyFixture, MyWorkerFixture>({
     { scope: 'worker' },
   ],
 
-  student: async ({ playwright }, use) => {
+  student: async ({ playwright, adminApi }, use) => {
     const student = await registerStudent(playwright);
     await use(student);
+    // Deleting the user also deletes their sessions, enrollments and progress
+    await adminApi.users.remove(student.id);
     await student.api.dispose();
   },
-  otherStudent: async ({ playwright }, use) => {
+  otherStudent: async ({ playwright, adminApi }, use) => {
     const student = await registerStudent(playwright);
     await use(student);
+    await adminApi.users.remove(student.id);
     await student.api.dispose();
   },
   guestApi: async ({ playwright }, use) => {

@@ -7,16 +7,17 @@ import { getRandomEmail, getRandomString } from '@helpers/utils';
 type NewUser = { email: string; name: string; password: string };
 
 const test = base.extend<{ newUser: NewUser }>({
-  /** A user registered through the API before the test */
-  newUser: async ({ guestApi }, use) => {
+  /** A user registered through the API before the test and deleted after it */
+  newUser: async ({ guestApi, adminApi }, use) => {
     const user = {
       email: getRandomEmail(),
       name: getRandomString(6),
       password: getRandomString(8),
     };
-    const response = await guestApi.auth.signUp(user);
-    await requireStatus(response, 201);
+    const response = await requireStatus(await guestApi.auth.signUp(user), 201);
+    const { id } = (await response.json()).user as { id: string };
     await use(user);
+    await adminApi.users.remove(id);
   },
 });
 

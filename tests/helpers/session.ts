@@ -9,7 +9,7 @@ export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000';
 export const ADMIN_STATE = 'playwright/.auth/admin.json';
 export const STUDENT_STATE = 'playwright/.auth/student.json';
 
-export type Student = { email: string; name: string; api: ApiClient };
+export type Student = { id: string; email: string; name: string; api: ApiClient };
 
 /** API client in a new request context; storageState signs it in with a saved session */
 export async function newApiClient(
@@ -22,17 +22,18 @@ export async function newApiClient(
 /**
  * Registers a new student in its own API client.
  * Sign-up signs them in, so `api` already has their session.
- * Used by the `student` fixture, which also disposes the client.
+ * Used by the `student` fixture, which deletes the user and disposes the client after the test.
  */
 export async function registerStudent(
   playwright: PlaywrightWorkerArgs['playwright'],
 ): Promise<Student> {
   const api = await newApiClient(playwright);
-  const student = {
-    email: getRandomEmail(),
-    name: `Студент ${getRandomString(5)}`,
-    api,
-  };
-  await requireStatus(await api.auth.signUp({ email: student.email, name: student.name, password: 'Student-pass-2026!' }), 201);
-  return student;
+  const email = getRandomEmail();
+  const name = `Студент ${getRandomString(5)}`;
+  const response = await requireStatus(
+    await api.auth.signUp({ email, name, password: 'Student-pass-2026!' }),
+    201,
+  );
+  const { id } = (await response.json()).user as { id: string };
+  return { id, email, name, api };
 }

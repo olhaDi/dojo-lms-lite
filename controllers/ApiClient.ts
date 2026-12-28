@@ -5,6 +5,7 @@ import { StudentsController } from './StudentsController';
 import { ChaptersController } from './ChaptersController';
 import { AttachmentsController } from './AttachmentsController';
 import { ExercisesController } from './ExercisesController';
+import { UsersController } from './UsersController';
 
 /**
  * All API controllers of one user. Every controller shares the same request
@@ -19,6 +20,7 @@ export class ApiClient {
   readonly chapters: ChaptersController;
   readonly attachments: AttachmentsController;
   readonly exercises: ExercisesController;
+  readonly users: UsersController;
 
   /** The request context with this user's cookies: browserSession.useSessionOf() copies them */
   constructor(readonly request: APIRequestContext) {
@@ -28,6 +30,7 @@ export class ApiClient {
     this.chapters = new ChaptersController(request);
     this.attachments = new AttachmentsController(request);
     this.exercises = new ExercisesController(request);
+    this.users = new UsersController(request);
   }
 
   dispose() {
