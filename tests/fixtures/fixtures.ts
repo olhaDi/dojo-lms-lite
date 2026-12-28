@@ -1,6 +1,6 @@
 import { test as base, expect, type PlaywrightWorkerArgs } from '@playwright/test';
 import { ApiClient } from '@controllers/ApiClient';
-import { type AuthResponse } from '@controllers/AuthController';
+import { type AuthResponse, type SignUpData } from '@controllers/AuthController';
 import { requireJson, requireStatus } from '@controllers/require-status';
 import {
   AdminCoursePage,
@@ -10,6 +10,7 @@ import {
   DashboardPage,
   LearnPage,
   SignInPage,
+  SignUpPage,
 } from '@pages';
 import { BrowserSession } from './browser-session';
 import { generateUser } from '@data/data-generator';
@@ -47,6 +48,7 @@ type MyFixture = {
   // Page objects
   coursesPage: CoursesPage;
   signInPage: SignInPage;
+  signUpPage: SignUpPage;
   dashboardPage: DashboardPage;
   adminCoursePage: AdminCoursePage;
   adminCoursesPage: AdminCoursesPage;
@@ -64,6 +66,11 @@ type MyFixture = {
   otherStudent: Student;
   /** API client without a session */
   guestApi: ApiClient;
+  /**
+   * Data for a user the test registers itself, e.g. through the sign-up form.
+   * Deleted after the test if the registration went through.
+   */
+  unregisteredUser: SignUpData;
 };
 
 /** Created once per worker and shared by all its tests */
@@ -131,6 +138,17 @@ const test = base.extend<MyOptions & MyFixture, MyWorkerFixture>({
     await use(guestApi);
     await guestApi.dispose();
   },
+  unregisteredUser: async ({ guestApi, adminApi }, use) => {
+    const user = generateUser();
+    await use(user);
+    // There is no API to find a user by email, so sign in as them to learn the id.
+    // 401 means the test did not register them: nothing to delete.
+    const response = await guestApi.auth.signIn(user);
+    if (response.ok()) {
+      const { id } = ((await response.json()) as AuthResponse).user;
+      await adminApi.users.remove(id);
+    }
+  },
 
   browserSession: async ({ page }, use) => {
     await use(new BrowserSession(page));
@@ -150,6 +168,9 @@ const test = base.extend<MyOptions & MyFixture, MyWorkerFixture>({
 
   coursesPage: async ({ page }, use) => {
     await use(new CoursesPage(page));
+  },
+  signUpPage: async ({ page }, use) => {
+    await use(new SignUpPage(page));
   },
   signInPage: async ({ page }, use) => {
     await use(new SignInPage(page));

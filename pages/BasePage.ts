@@ -32,6 +32,14 @@ export class BasePage {
     return response?.status();
   }
 
+  /**
+   * Whether a form field passes the browser's own checks (required, minlength, type=email).
+   * A form with an invalid field is not sent: the browser shows its own hint instead.
+   */
+  async isValid(field: Locator): Promise<boolean> {
+    return field.evaluate((element: HTMLInputElement) => element.checkValidity());
+  }
+
   /** Test utility: makes the page print an error to the console. */
   async logConsoleError(text: string) {
     await this.page.evaluate((message) => console.error(message), text);

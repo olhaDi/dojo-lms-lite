@@ -13,6 +13,7 @@ export { CoursesPage } from './CoursesPage';
 export { DashboardPage } from './DashboardPage';
 export { LearnPage } from './LearnPage';
 export { SignInPage } from './SignInPage';
+export { SignUpPage } from './SignUpPage';
 
 // Components
 export { ConfirmDialog } from './components/ConfirmDialog';

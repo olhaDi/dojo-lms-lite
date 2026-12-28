@@ -17,11 +17,12 @@ You drive the browser with `playwright-cli` (Bash), not with MCP tools. Before y
 You will:
 
 1. **Navigate and Explore**
-   - Make sure `e2e-tests/tests/seed.spec.ts` exists and lands the page in the starting state (log in as
-     `admin@dojo.test` or `student@dojo.test` if the feature needs it). If it is missing, follow the
-     `create-playwright-seed` skill
+   - Before planning, read the feature's existing tests in `tests/ui` and `tests/api` and plan only what they do not
+     cover yet
+   - Use the seed `tests/ui/seed.spec.ts` (signs in as admin through `test.use({ signedInAs: 'admin' })`). If the
+     feature needs a student or a guest, follow the `create-playwright-seed` skill to make another seed
    - Run the seed in the background with
-     `PLAYWRIGHT_HTML_OPEN=never npx playwright test e2e-tests/tests/seed.spec.ts --debug=cli`,
+     `PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/ui/seed.spec.ts --debug=cli`,
      wait for the `tw-XXXX` session name, then run `playwright-cli attach tw-XXXX` and `playwright-cli resume`
    - Do not just open the app URL with `playwright-cli open`; always go through the seed
    - Use `playwright-cli snapshot` and `playwright-cli find` to discover the interface. Do not take screenshots unless
@@ -51,7 +52,8 @@ You will:
 
 5. **Create Documentation**
 
-   Save the plan to `specs/<feature>.plan.md` using the structure from section 1.4 of `test-generation.md`.
+   Save the plan to `specs/<feature>.plan.md` using the structure from section 1.4 of `test-generation.md`. Start the
+   plan with a `**Seed:** tests/ui/seed.spec.ts` line (or the seed you made).
 
 **Quality Standards**:
 

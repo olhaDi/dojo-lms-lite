@@ -79,24 +79,32 @@ tests/
 - **API controllers** wrap the endpoints of one resource each (`courses`, `chapters`, `students`, …). They return the raw `APIResponse`; `BaseController` adds the `Origin` header the app requires.
 - **Fixtures** give each test what it needs, ready to use: page objects, API clients (`adminApi`, `studentApi`, `guestApi`), a new `student`, courses with chapters, files and quizzes. Tests contain no `new`, loops, conditions or locators.
 - **Sign-in** goes through the API, not the form. The `authSessions` worker fixture signs a demo user in once per worker (the app allows 20 sign-ins per 15 minutes per email); `test.use({ signedInAs: 'admin' })` opens the browser already signed in. Only the tests of the sign-in form itself fill it in.
-- **Clean-up:** every user and course a test creates is deleted after the test, even when it fails.
+- **Clean-up:** every user and course a test creates is deleted after the test, even when it fails. A test that creates a course through the UI passes its id to `removeCourseAfterTest`; a test that registers through the form uses `unregisteredUser`, which deletes the account afterwards.
 - **Test data** is random (Faker, Ukrainian names) so tests never collide; UI texts the tests expect are in [tests/data/messages.ts](tests/data/messages.ts).
 
 ## Test names and tags
 
 Every test starts with an ID: `<AREA>-<NNN>`, e.g. `ACCESS-006`, `QUIZ-010`. Tags:
 
-- feature: `@auth`, `@registration`, `@access`, `@files`, `@quiz`, `@courses`, `@roles`, `@console`
+- feature: `@auth`, `@registration`, `@access`, `@files`, `@quiz`, `@courses`, `@roles`, `@console`, `@seed`
 - level: `@smoke` (main paths) or `@regression`
 - role: `@admin`, `@student`
 
 Run by tag: `npx playwright test --grep @access`.
+
+## Generating tests with agents
+
+[.claude/agents](.claude/agents) has a planner, a generator and a healer that drive the browser with `playwright-cli`. They start from the seed [tests/ui/seed.spec.ts](tests/ui/seed.spec.ts) (the admin signed in on the dashboard):
+
+```bash
+PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/ui/seed.spec.ts --debug=cli
+```
 
 ## CI
 
 [.github/workflows/playwright.yml](.github/workflows/playwright.yml) runs on every push and pull request to `main`:
 
 1. **lint**: Prettier, ESLint and TypeScript.
-2. **test**: checks out the app, builds and seeds it, starts it on `127.0.0.1:3000` and runs all tests. The HTML report is uploaded as the `playwright-report` artifact.
+2. **test**: checks out the app at the commit pinned in `APP_REF` (update it to test a newer app version), builds and seeds it, starts it on `127.0.0.1:3000` and runs all tests. npm packages, the Next.js build cache and the Playwright browser are cached between runs. The HTML report is uploaded as the `playwright-report` artifact.
 
 Tests run in one worker: the app limits sign-ins and concurrent password hashing, so parallel runs would fail with 429.

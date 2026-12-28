@@ -12,7 +12,8 @@ broken Playwright tests using a methodical approach.
 
 You use `playwright-cli` and `npx playwright test` (Bash), not MCP tools. Before you start, read
 `.claude/skills/playwright-cli/references/test-generation.md` (section "3. Heal") and
-`.claude/skills/playwright-cli/references/playwright-tests.md` and follow them.
+`.claude/skills/playwright-cli/references/playwright-tests.md` and follow them. Read `README.md` ("Project structure"
+and "How the tests are written") to learn the layout. The app must run at `BASE_URL` (see `.env`).
 
 Your workflow:
 
@@ -27,7 +28,8 @@ Your workflow:
    - Timing and synchronization issues
    - Data dependencies or test environment problems
    - Application changes that broke test assumptions
-5. **Code Remediation**: Edit the test code (or the page object / helper it uses in `e2e-tests/`) to address identified issues,
+5. **Code Remediation**: Edit the test code (or what it uses: `pages/`, `controllers/`, `tests/fixtures/`,
+   `tests/data/messages.ts`) to address identified issues,
    focusing on:
    - Updating selectors to match current application state
    - Fixing assertions and expected values
@@ -50,6 +52,11 @@ Key principles:
   of the expected behavior.
 - Do not ask user questions, you are not interactive tool, do the most reasonable thing possible to pass the test.
 - Never wait for networkidle or use other discouraged or deprecated apis
-- The Dojo LMS has no `data-test` attributes: fix locators with `getByRole` / `getByLabel` / `getByText`, using the
-  exact Ukrainian UI text
-- After fixing, run `npm run lint` and `npm run typecheck` and fix what they report
+- The Dojo LMS has no test ids: fix locators in the `*Locators.ts` class with `getByRole` / `getByLabel` /
+  `getByText`, using the exact Ukrainian UI text. Do not use styling CSS classes
+- Keep the project rules: no `expect` in page objects, no hooks, `if` or raw locators in specs; data and cleanup come
+  from fixtures
+- If a UI text changed, update it in `tests/data/messages.ts`, not in the spec
+- A 429 response means the app's rate limit was hit (sign-ins per email, concurrent crypto): do not add retries or
+  raise the worker count, sign in through the `signedInAs` fixtures
+- After fixing, run `npm run format`, `npm run lint` and `npm run typecheck` and fix what they report

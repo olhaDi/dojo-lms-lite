@@ -43,6 +43,11 @@ const test = base.extend<{
   publishedCourse: PublishedCourse;
   /** ID of an unpublished course (a draft) */
   draftCourseId: string;
+  /**
+   * For courses a test creates through the UI: pass the id, and the course
+   * is deleted after the test, even when the test fails.
+   */
+  removeCourseAfterTest: (courseId: string) => void;
   /** ID of a second published course, empty: for checks across two courses */
   otherCourseId: string;
   accessCourse: AccessCourse;
@@ -58,6 +63,14 @@ const test = base.extend<{
     await use({ ...data, id });
 
     await adminApi.courses.remove(id);
+  },
+
+  removeCourseAfterTest: async ({ adminApi }, use) => {
+    const courseIds: string[] = [];
+    await use((courseId) => courseIds.push(courseId));
+    for (const courseId of courseIds) {
+      await adminApi.courses.remove(courseId);
+    }
   },
 
   draftCourseId: async ({ adminApi }, use) => {
