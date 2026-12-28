@@ -1,5 +1,6 @@
 import { test as base, expect } from '@fixtures/fixtures';
-import { requireStatus, generateUser } from '@utils';
+import { requireStatus } from '@controllers/require-status';
+import { generateUser } from '@data/data-generator';
 
 /** Registration and keeping the session after a page reload. */
 

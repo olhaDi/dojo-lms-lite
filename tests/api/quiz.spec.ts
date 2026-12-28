@@ -1,5 +1,4 @@
 import { test, expect } from '@fixtures/course-fixtures';
-import { playerQuiz } from '@utils';
 import { quiz, invalidAnswers } from '@data/quiz';
 
 /**
@@ -12,11 +11,11 @@ test.describe('Quiz API', () => {
   test(
     'QUIZ-009 quiz API does not send the correct answer to the student and grades on the server',
     { tag: ['@quiz', '@regression', '@student'] },
-    async ({ quizCourse, student }) => {
+    async ({ quizCourse, student, playerQuiz }) => {
       const { courseId, chapterId, quizId } = quizCourse;
 
       await test.step('1. the player data has the options but no answer', async () => {
-        const exercise = await playerQuiz(student, quizCourse);
+        const exercise = await playerQuiz();
         expect(exercise.title).toBe(quiz.title);
         expect(JSON.parse(exercise.options)).toEqual(quiz.options);
         expect(exercise).not.toHaveProperty('answer');
@@ -39,22 +38,22 @@ test.describe('Quiz API', () => {
   test(
     'QUIZ-010 quiz API saves the last answer and keeps the best result',
     { tag: ['@quiz', '@regression', '@student'] },
-    async ({ quizCourse, student }) => {
+    async ({ quizCourse, student, playerQuiz }) => {
       const { courseId, chapterId, quizId } = quizCourse;
 
       await test.step('1. wrong answer: not passed, answer saved', async () => {
         await student.api.exercises.submitAnswer(courseId, chapterId, quizId, 0);
-        expect(await playerQuiz(student, quizCourse)).toMatchObject({ passed: 0, saved_answer: '0' });
+        expect(await playerQuiz()).toMatchObject({ passed: 0, saved_answer: '0' });
       });
 
       await test.step('2. correct answer: passed', async () => {
         await student.api.exercises.submitAnswer(courseId, chapterId, quizId, quiz.answer);
-        expect(await playerQuiz(student, quizCourse)).toMatchObject({ passed: 1, saved_answer: '2' });
+        expect(await playerQuiz()).toMatchObject({ passed: 1, saved_answer: '2' });
       });
 
       await test.step('3. wrong answer again: still passed, the new answer is saved', async () => {
         await student.api.exercises.submitAnswer(courseId, chapterId, quizId, 3);
-        expect(await playerQuiz(student, quizCourse)).toMatchObject({ passed: 1, saved_answer: '3' });
+        expect(await playerQuiz()).toMatchObject({ passed: 1, saved_answer: '3' });
       });
     },
   );
@@ -64,7 +63,7 @@ test.describe('Quiz API', () => {
     test(
       `${id} quiz API rejects an invalid answer: ${name}`,
       { tag: ['@quiz', '@regression', '@student'] },
-      async ({ quizCourse, student }) => {
+      async ({ quizCourse, student, playerQuiz }) => {
         const { courseId, chapterId, quizId } = quizCourse;
 
         await test.step(`1. send ${JSON.stringify(answer)} → 400 "Оберіть відповідь"`, async () => {
@@ -74,7 +73,7 @@ test.describe('Quiz API', () => {
         });
 
         await test.step('2. the rejected answer is not saved as an attempt', async () => {
-          expect(await playerQuiz(student, quizCourse)).toMatchObject({ passed: 0, saved_answer: '' });
+          expect(await playerQuiz()).toMatchObject({ passed: 0, saved_answer: '' });
         });
       },
     );
@@ -83,12 +82,12 @@ test.describe('Quiz API', () => {
   test(
     'QUIZ-016 editing the quiz resets the saved result',
     { tag: ['@quiz', '@regression', '@student', '@admin'] },
-    async ({ quizCourse, student, adminApi }) => {
+    async ({ quizCourse, student, adminApi, playerQuiz }) => {
       const { courseId, chapterId, quizId } = quizCourse;
 
       await test.step('1. the student passes the quiz', async () => {
         await student.api.exercises.submitAnswer(courseId, chapterId, quizId, quiz.answer);
-        expect((await playerQuiz(student, quizCourse)).passed).toBe(1);
+        expect((await playerQuiz()).passed).toBe(1);
       });
 
       await test.step('2. admin saves the quiz with a new question', async () => {
@@ -100,7 +99,7 @@ test.describe('Quiz API', () => {
       });
 
       await test.step('3. the student\'s result is reset', async () => {
-        expect(await playerQuiz(student, quizCourse)).toMatchObject({ passed: 0, saved_answer: '' });
+        expect(await playerQuiz()).toMatchObject({ passed: 0, saved_answer: '' });
       });
     },
   );

@@ -1,5 +1,5 @@
 import { test, expect } from '@fixtures/course-fixtures';
-import { getRandomEmail } from '@utils';
+import { getRandomEmail } from '@data/data-generator';
 
 /**
  * Access to a course through the UI (test plan item 6): what guests, students and the

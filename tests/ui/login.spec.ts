@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { generateUser } from '@utils';
+import { generateUser } from '@data/data-generator';
 
 /**
  * Sign-in form and signing in through the API.
@@ -67,7 +67,7 @@ test.describe('Login: through the API', () => {
     { tag: ['@auth', '@regression', '@admin'] },
     async ({ browserSession, signInPage, dashboardPage }) => {
       await test.step('1. sign in as admin through the API', async () => {
-        const response = await browserSession.signInViaApi(USERS.admin.email, USERS.admin.password);
+        const response = await browserSession.signInViaApi(USERS.admin);
         expect(response.status()).toBe(200);
         expect(await browserSession.sessionCookie()).toBeDefined();
       });

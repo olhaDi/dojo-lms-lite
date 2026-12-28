@@ -1,6 +1,5 @@
 import { test as base, expect } from '@fixtures/course-fixtures';
 import { type ExerciseCard } from '@pages';
-import { playerQuiz } from '@utils';
 import { quiz, CORRECT, WRONG, WRONG_MESSAGE, CORRECT_MESSAGE } from '@data/quiz';
 
 /**
@@ -47,7 +46,7 @@ test.describe('Quiz in the player', () => {
   test(
     'QUIZ-002 wrong quiz answer shows an error message and the quiz is not done',
     { tag: ['@quiz', '@regression', '@student'] },
-    async ({ quizCard, quizCourse, student }) => {
+    async ({ quizCard, playerQuiz }) => {
       await test.step(`1. answer "${WRONG}"`, async () => {
         await quizCard.answerQuiz(WRONG);
       });
@@ -58,7 +57,7 @@ test.describe('Quiz in the player', () => {
       });
 
       await test.step('3. the server saved it as not passed', async () => {
-        expect((await playerQuiz(student, quizCourse)).passed).toBe(0);
+        expect((await playerQuiz()).passed).toBe(0);
       });
     },
   );
@@ -66,7 +65,7 @@ test.describe('Quiz in the player', () => {
   test(
     'QUIZ-003 correct quiz answer shows success and the quiz is done',
     { tag: ['@quiz', '@smoke', '@student'] },
-    async ({ quizCard, quizCourse, student }) => {
+    async ({ quizCard, playerQuiz }) => {
       await test.step(`1. answer "${CORRECT}"`, async () => {
         await quizCard.answerQuiz(CORRECT);
       });
@@ -77,7 +76,7 @@ test.describe('Quiz in the player', () => {
       });
 
       await test.step('3. the server saved it as passed', async () => {
-        expect((await playerQuiz(student, quizCourse)).passed).toBe(1);
+        expect((await playerQuiz()).passed).toBe(1);
       });
     },
   );
@@ -106,7 +105,7 @@ test.describe('Quiz in the player', () => {
   test(
     'QUIZ-005 quiz network: a server error is shown to the student and nothing is saved',
     { tag: ['@quiz', '@regression', '@student'] },
-    async ({ quizCard, learnPage, quizCourse, student }) => {
+    async ({ quizCard, learnPage, playerQuiz }) => {
       await test.step('1. mock the attempt endpoint with a 500 error', async () => {
         await learnPage.mockExerciseAttemptError(500, 'Сервер тимчасово недоступний');
       });
@@ -122,7 +121,7 @@ test.describe('Quiz in the player', () => {
       });
 
       await test.step('4. the real server never got the answer', async () => {
-        expect((await playerQuiz(student, quizCourse)).passed).toBe(0);
+        expect((await playerQuiz()).passed).toBe(0);
       });
     },
   );

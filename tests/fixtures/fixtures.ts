@@ -1,5 +1,6 @@
-import { test as base, expect } from '@playwright/test';
-import { type ApiClient } from '@controllers/ApiClient';
+import { test as base, expect, type PlaywrightWorkerArgs } from '@playwright/test';
+import { ApiClient } from '@controllers/ApiClient';
+import { requireStatus } from '@controllers/require-status';
 import {
   AdminCoursePage,
   AdminCoursesPage,
@@ -9,14 +10,20 @@ import {
   LearnPage,
   SignInPage,
 } from '@pages';
-import {
-  ADMIN_STATE,
-  STUDENT_STATE,
-  newApiClient,
-  registerStudent,
-  type Student,
-  BrowserSession,
-} from '@utils';
+import { ADMIN_STATE, STUDENT_STATE, BrowserSession } from '@utils';
+import { generateUser } from '@data/data-generator';
+
+/** A new student with their own signed-in API client */
+export type Student = { id: string; email: string; name: string; api: ApiClient };
+
+/** Registers a new student with random data; sign-up signs them in, so `api` has their session */
+async function registerStudent(playwright: PlaywrightWorkerArgs['playwright']): Promise<Student> {
+  const api = await ApiClient.create(playwright);
+  const user = generateUser();
+  const response = await requireStatus(await api.auth.signUp(user), 201);
+  const { id } = (await response.json()).user as { id: string };
+  return { id, email: user.email, name: user.name, api };
+}
 
 type MyFixture = {
   // Page objects
@@ -52,7 +59,7 @@ type MyWorkerFixture = {
 const test = base.extend<MyFixture, MyWorkerFixture>({
   adminApi: [
     async ({ playwright }, use) => {
-      const adminApi = await newApiClient(playwright, ADMIN_STATE);
+      const adminApi = await ApiClient.create(playwright, ADMIN_STATE);
       await use(adminApi);
       await adminApi.dispose();
     },
@@ -60,7 +67,7 @@ const test = base.extend<MyFixture, MyWorkerFixture>({
   ],
   studentApi: [
     async ({ playwright }, use) => {
-      const studentApi = await newApiClient(playwright, STUDENT_STATE);
+      const studentApi = await ApiClient.create(playwright, STUDENT_STATE);
       await use(studentApi);
       await studentApi.dispose();
     },
@@ -81,7 +88,7 @@ const test = base.extend<MyFixture, MyWorkerFixture>({
     await student.api.dispose();
   },
   guestApi: async ({ playwright }, use) => {
-    const guestApi = await newApiClient(playwright);
+    const guestApi = await ApiClient.create(playwright);
     await use(guestApi);
     await guestApi.dispose();
   },

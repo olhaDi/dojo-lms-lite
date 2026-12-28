@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { STUDENT_STATE, ADMIN_STATE } from '@utils';
+import { STUDENT_STATE, ADMIN_STATE, SESSION_COOKIE } from '@utils';
 
 /**
  * User session and cookies.
@@ -78,7 +78,7 @@ test.describe('Session: dojo_session cookie', () => {
 
       await test.step('4. httpOnly: page scripts cannot read it', async () => {
         await coursesPage.goto();
-        expect(await browserSession.cookiesVisibleToScripts()).not.toContain('dojo_session');
+        expect(await browserSession.cookiesVisibleToScripts()).not.toContain(SESSION_COOKIE);
       });
     },
   );

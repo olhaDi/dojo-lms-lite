@@ -1,9 +1,10 @@
-import { readFile } from 'node:fs/promises';
 import { type Cookie, type Page } from '@playwright/test';
 import { ApiClient } from '@controllers/ApiClient';
+import { type Credentials } from '@controllers/AuthController';
 import { BASE_URL } from './env';
 
-const SESSION_COOKIE = 'dojo_session';
+/** The cookie the app keeps the session in */
+export const SESSION_COOKIE = 'dojo_session';
 
 /**
  * The browser's session: the dojo_session cookie in the browser context.
@@ -21,8 +22,8 @@ export class BrowserSession {
   }
 
   /** Signs in through the API; the cookie goes straight into the browser. */
-  signInViaApi(email: string, password: string) {
-    return this.api.auth.signIn({ email, password });
+  signInViaApi(credentials: Credentials) {
+    return this.api.auth.signIn(credentials);
   }
 
   /**
@@ -31,12 +32,6 @@ export class BrowserSession {
    */
   async useSessionOf(api: ApiClient) {
     const { cookies } = await api.request.storageState();
-    await this.replaceCookies(cookies);
-  }
-
-  /** Signs the browser in with a session saved by auth.setup.ts. */
-  async useSavedSession(file: string) {
-    const { cookies } = JSON.parse(await readFile(file, 'utf-8')) as { cookies: Cookie[] };
     await this.replaceCookies(cookies);
   }
 

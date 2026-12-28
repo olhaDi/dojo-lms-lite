@@ -1,16 +1,26 @@
 import { test as base, expect } from './fixtures';
-import {
-  requireStatus,
-  generateChapter,
-  generateCourse,
-  generateFile,
-  type QuizCourse,
-} from '@utils';
+import { requireStatus } from '@controllers/require-status';
+import { generateChapter, generateCourse, generateFile } from '@data/data-generator';
 import { type CourseData } from '@controllers/CoursesController';
 import { quiz } from '@data/quiz';
 
 /** A published course with random data, as the admin entered it */
 export type PublishedCourse = CourseData & { id: string };
+
+/** IDs of the course, chapter and quiz created by the quizCourse fixture */
+export type QuizCourse = { courseId: string; chapterId: string; quizId: string };
+
+/** The quiz as the student's player API returns it */
+export type PlayerQuiz = {
+  id: string;
+  title: string;
+  /** The options as a JSON string */
+  options: string;
+  /** 1 once the student has answered correctly; the best result is kept */
+  passed: 0 | 1;
+  /** The student's last answer, '' when there is none */
+  saved_answer: string;
+};
 
 /** Course for access tests: one published chapter with private notes, one file */
 export type AccessCourse = {
@@ -38,6 +48,8 @@ const test = base.extend<{
   accessCourse: AccessCourse;
   /** A published course with one chapter and the quiz; the `student` fixture is enrolled */
   quizCourse: QuizCourse;
+  /** Reads the quizCourse quiz through the player API as the `student` fixture sees it */
+  playerQuiz: () => Promise<PlayerQuiz>;
 }>({
   publishedCourse: async ({ adminApi }, use) => {
     const data = generateCourse();
@@ -114,6 +126,15 @@ const test = base.extend<{
     await use({ courseId, chapterId, quizId });
 
     await adminApi.courses.remove(courseId);
+  },
+
+  playerQuiz: async ({ student, quizCourse }, use) => {
+    const { courseId, chapterId, quizId } = quizCourse;
+    await use(async () => {
+      const response = await requireStatus(await student.api.chapters.getOne(courseId, chapterId), 200);
+      const { exercises } = (await response.json()) as { exercises: PlayerQuiz[] };
+      return exercises.find((exercise) => exercise.id === quizId)!;
+    });
   },
 });
 

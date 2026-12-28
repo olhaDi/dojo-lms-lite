@@ -1,5 +1,5 @@
 import { test as setup, expect } from '@fixtures/fixtures';
-import { ADMIN_STATE, STUDENT_STATE } from '@utils';
+import { ADMIN_STATE, STUDENT_STATE, SESSION_COOKIE } from '@utils';
 import { USERS } from '@data/users';
 
 /**
@@ -22,9 +22,9 @@ setup.describe('Auth setup', () => {
         expect((await response.json()).user.email).toBe(user.email);
       });
 
-      await setup.step(`save the session cookie to ${user.file}`, async () => {
+      await setup.step(`save the session cookie to the file`, async () => {
         const state = await guestApi.request.storageState({ path: user.file });
-        expect(state.cookies.map((cookie) => cookie.name)).toContain('dojo_session');
+        expect(state.cookies.map((cookie) => cookie.name)).toContain(SESSION_COOKIE);
       });
     });
   }
