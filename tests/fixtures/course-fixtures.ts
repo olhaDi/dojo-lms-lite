@@ -1,8 +1,12 @@
 import { test as base, expect } from './fixtures';
+import { type CourseData } from '@controllers/CoursesController';
 import { requireStatus } from '@helpers/require-status';
 import { type QuizCourse } from '@helpers/quiz-helper';
 import { getRandomString } from '@helpers/utils';
 import { quiz } from '@data/quiz';
+
+/** A published course with random data, as the admin entered it */
+export type PublishedCourse = CourseData & { id: string };
 
 /** Course for access tests: one published chapter with private notes, one file */
 export type AccessCourse = {
@@ -21,10 +25,27 @@ export type AccessCourse = {
  * Shared by tests/ui and tests/api, so both folders test the same setup.
  */
 const test = base.extend<{
+  /** A published course with random title, description and category */
+  publishedCourse: PublishedCourse;
   accessCourse: AccessCourse;
   /** A published course with one chapter and the quiz; the `student` fixture is enrolled */
   quizCourse: QuizCourse;
 }>({
+  publishedCourse: async ({ adminApi }, use) => {
+    const data: CourseData = {
+      title: getRandomString(8),
+      description: getRandomString(10),
+      category: getRandomString(6),
+      published: true,
+    };
+    const response = await requireStatus(await adminApi.courses.create(data), 201);
+    const { id } = (await response.json()) as { id: string };
+
+    await use({ ...data, id });
+
+    await adminApi.courses.remove(id);
+  },
+
   accessCourse: async ({ adminApi }, use) => {
     const title = `Доступ ${getRandomString(8)}`;
     const courseResponse = await adminApi.courses.create({
