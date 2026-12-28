@@ -1,6 +1,6 @@
 import { test, expect } from '@fixtures/fixtures';
 import { USERS } from '@data/users';
-import { STUDENT_STATE, ADMIN_STATE, SESSION_COOKIE } from '@utils';
+import { SESSION_COOKIE } from '@utils';
 
 /**
  * User session and cookies.
@@ -11,9 +11,9 @@ import { STUDENT_STATE, ADMIN_STATE, SESSION_COOKIE } from '@utils';
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60;
 
-test.describe('Session: saved storageState from auth.setup.ts', () => {
+test.describe('Session: signed in by the authSessions fixture', () => {
   test.describe('student', () => {
-    test.use({ storageState: STUDENT_STATE });
+    test.use({ signedInAs: 'student' });
 
     test(
       'AUTH-005 saved student session opens "Моє навчання" without signing in',
@@ -33,7 +33,7 @@ test.describe('Session: saved storageState from auth.setup.ts', () => {
   });
 
   test.describe('admin', () => {
-    test.use({ storageState: ADMIN_STATE });
+    test.use({ signedInAs: 'admin' });
 
     test(
       'AUTH-006 saved admin session opens "Керування курсами" without signing in',

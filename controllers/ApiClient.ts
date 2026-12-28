@@ -35,8 +35,8 @@ export class ApiClient {
   }
 
   /**
-   * A client in a new request context. With storageState (a file saved by
-   * auth.setup.ts) it is signed in with that session; without it, it is a guest.
+   * A client in a new request context. With storageState (cookies saved
+   * earlier) it is signed in with that session; without it, it is a guest.
    * The caller disposes it.
    */
   static async create(playwright: PlaywrightWorkerArgs['playwright'], storageState?: string) {

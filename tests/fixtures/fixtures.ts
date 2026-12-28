@@ -10,8 +10,9 @@ import {
   LearnPage,
   SignInPage,
 } from '@pages';
-import { ADMIN_STATE, STUDENT_STATE, BrowserSession } from '@utils';
+import { BrowserSession } from '@utils';
 import { generateUser } from '@data/data-generator';
+import { USERS } from '@data/users';
 
 /** A new student with their own signed-in API client */
 export type Student = { id: string; email: string; name: string; api: ApiClient };
@@ -24,6 +25,23 @@ async function registerStudent(playwright: PlaywrightWorkerArgs['playwright']): 
   const { id } = (await response.json()).user as { id: string };
   return { id, email: user.email, name: user.name, api };
 }
+
+/** A demo user from the app's seed: 'admin' or 'student' */
+export type Role = keyof typeof USERS;
+
+/** Signed-in sessions of the demo users, shared by all tests of a worker */
+type AuthSessions = {
+  /** API client signed in as the user; signs in on the first call only */
+  api(role: Role): Promise<ApiClient>;
+};
+
+type MyOptions = {
+  /**
+   * Opens the browser already signed in as a demo user, without the sign-in form:
+   * test.use({ signedInAs: 'student' }). null (the default) is a guest.
+   */
+  signedInAs: Role | null;
+};
 
 type MyFixture = {
   // Page objects
@@ -50,29 +68,50 @@ type MyFixture = {
 
 /** Created once per worker and shared by all its tests */
 type MyWorkerFixture = {
-  /** API client signed in as admin, from the session saved by auth.setup.ts */
+  /** Demo users' sessions: each one signs in through the API once per worker */
+  authSessions: AuthSessions;
+  /** API client signed in as the demo admin */
   adminApi: ApiClient;
-  /** API client signed in as the demo student, from the saved session */
+  /** API client signed in as the demo student */
   studentApi: ApiClient;
 };
 
-const test = base.extend<MyFixture, MyWorkerFixture>({
-  adminApi: [
+const test = base.extend<MyOptions & MyFixture, MyWorkerFixture>({
+  /*
+   * Authorization. The app allows 20 sign-ins per 15 minutes per email, so a demo
+   * user signs in once per worker, and only when a test needs that user.
+   */
+  authSessions: [
     async ({ playwright }, use) => {
-      const adminApi = await ApiClient.create(playwright, ADMIN_STATE);
-      await use(adminApi);
-      await adminApi.dispose();
+      const clients = new Map<Role, Promise<ApiClient>>();
+      const signIn = async (role: Role) => {
+        const api = await ApiClient.create(playwright);
+        await requireStatus(await api.auth.signIn(USERS[role]), 200);
+        return api;
+      };
+      await use({
+        api(role) {
+          // Keep the promise, not the client: two tests asking at once still sign in once
+          const client = clients.get(role) ?? signIn(role);
+          clients.set(role, client);
+          return client;
+        },
+      });
+      for (const client of clients.values()) {
+        await (await client).dispose();
+      }
     },
     { scope: 'worker' },
   ],
-  studentApi: [
-    async ({ playwright }, use) => {
-      const studentApi = await ApiClient.create(playwright, STUDENT_STATE);
-      await use(studentApi);
-      await studentApi.dispose();
-    },
-    { scope: 'worker' },
-  ],
+  adminApi: [async ({ authSessions }, use) => use(await authSessions.api('admin')), { scope: 'worker' }],
+  studentApi: [async ({ authSessions }, use) => use(await authSessions.api('student')), { scope: 'worker' }],
+
+  signedInAs: [null, { option: true }],
+  /** Playwright's own storageState option: filled with the demo user's cookies when signedInAs is set */
+  storageState: async ({ signedInAs, authSessions, storageState }, use) => {
+    const api = signedInAs ? await authSessions.api(signedInAs) : undefined;
+    await use(api ? await api.request.storageState() : storageState);
+  },
 
   student: async ({ playwright, adminApi }, use) => {
     const student = await registerStudent(playwright);

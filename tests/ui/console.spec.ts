@@ -1,5 +1,4 @@
 import { test, expect } from '@fixtures/fixtures';
-import { ADMIN_STATE, STUDENT_STATE } from '@utils';
 
 /**
  * Console errors: the main pages open without console.error and without
@@ -7,12 +6,10 @@ import { ADMIN_STATE, STUDENT_STATE } from '@utils';
  * Data-driven: one test per role and page, generated from the table below.
  */
 
-const NO_COOKIES = { cookies: [], origins: [] };
-
 const pagesByRole = [
   {
     role: 'guest',
-    storageState: NO_COOKIES,
+    signedInAs: null,
     tags: [],
     pages: [
       { id: 'CONSOLE-001', path: '/courses' },
@@ -22,7 +19,7 @@ const pagesByRole = [
   },
   {
     role: 'student',
-    storageState: STUDENT_STATE,
+    signedInAs: 'student',
     tags: ['@student'],
     pages: [
       { id: 'CONSOLE-004', path: '/courses' },
@@ -31,7 +28,7 @@ const pagesByRole = [
   },
   {
     role: 'admin',
-    storageState: ADMIN_STATE,
+    signedInAs: 'admin',
     tags: ['@admin'],
     pages: [
       { id: 'CONSOLE-006', path: '/courses' },
@@ -39,12 +36,12 @@ const pagesByRole = [
       { id: 'CONSOLE-008', path: '/admin/courses' },
     ],
   },
-];
+] as const;
 
 test.describe('Console errors', () => {
-  for (const { role, storageState, tags, pages } of pagesByRole) {
+  for (const { role, signedInAs, tags, pages } of pagesByRole) {
     test.describe(`as ${role}`, () => {
-      test.use({ storageState });
+      test.use({ signedInAs });
 
       for (const { id, path } of pages) {
         test(
